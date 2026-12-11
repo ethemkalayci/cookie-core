@@ -19,7 +19,9 @@ import java.util.Objects;
 public class CookieCoreApp extends Application {
     private be.cookies.studio.core.service.LauncherSession session;
     private String startupError;
+    private String launcherVersion = "development";
     @Override public void init() {
+        try { launcherVersion = be.cookies.studio.core.distribution.LauncherUpdate.version(); } catch (Exception ignored) { }
         try { session = be.cookies.studio.core.service.LauncherSession.acquire(); }
         catch (java.io.IOException error) { startupError = error.getMessage(); return; }
         be.cookies.studio.core.service.SettingsService.get();
@@ -122,11 +124,12 @@ public class CookieCoreApp extends Application {
             Scene scene = new Scene(root,1280,720);
             be.cookies.studio.core.service.ThemeService.restore();
             be.cookies.studio.core.service.ThemeService.attach(scene);
-            stage.setTitle("Cookie Core — Cookies Studio");
+            stage.setTitle("Cookie Core " + launcherVersion + " — Cookies Studio");
             stage.setMinWidth(760); stage.setMinHeight(480);
             stage.setMaximized(true);
             stage.setScene(scene);
             stage.show();
+            be.cookies.studio.core.distribution.LauncherUpdate.afterShown(stage);
 
 
         } catch (Exception e) {

@@ -1,19 +1,19 @@
-name: Windows Store MSIX artifact
+name: Windows standalone EXE candidate
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Store version MAJOR.MINOR.PATCH (major > 0)'
+        description: 'Stable MAJOR.MINOR.PATCH (Windows bounds 255.255.65535)'
         required: true
         type: string
 permissions:
   contents: read
 concurrency:
-  group: store-msix-${{ github.ref }}
+  group: windows-exe-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,39 +21,49 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Tests and unsigned Store package
+      - name: Acquire pinned portable WiX
         shell: pwsh
-        env:
-          STORE_VERSION: ${{ inputs.version }}
         run: |
-          ./gradlew.bat check packageMsix "-PreleaseVersion=$env:STORE_VERSION" --no-daemon
+          ./tools/distribution/Get-Wix.ps1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Embedded runtime, media, fallback and native EXE smoke
+          "$PWD\build\toolchain\wix3141" | Out-File -FilePath $env:GITHUB_PATH -Append
+      - name: Build and test candidate (no publication)
         shell: pwsh
         env:
-          STORE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          UPDATE_PUBLIC_KEY: ${{ vars.COOKIECORE_UPDATE_PUBLIC_KEY_BASE64 }}
         run: |
-          ./tools/store/Test-AppImage.ps1 -Version $env:STORE_VERSION -Jdk $env:JAVA_HOME
+          $ErrorActionPreference='Stop'
+          if (-not $env:UPDATE_PUBLIC_KEY) { throw 'Public Ed25519 key required: configure COOKIECORE_UPDATE_PUBLIC_KEY_BASE64 (public data only)' }
+          $extra=@('-PrequireUpdatePublicKey=true')
+          if ($env:UPDATE_PUBLIC_KEY) {
+            $key=Join-Path $env:RUNNER_TEMP 'distribution-key.der'
+            [IO.File]::WriteAllBytes($key,[Convert]::FromBase64String($env:UPDATE_PUBLIC_KEY))
+            $extra += "-PupdatePublicKeyFile=$key"
+          }
+          ./gradlew.bat test check packageWindowsExe "-PreleaseVersion=$env:RELEASE_VERSION" @extra --no-daemon
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Runtime and native app-image smoke (not installation acceptance)
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          ./tools/store/Test-AppImage.ps1 -Version $env:RELEASE_VERSION -Jdk $env:JAVA_HOME -ImageDirectory "build/windows-$env:RELEASE_VERSION/image/CookieCore-$env:RELEASE_VERSION" -ExecutableName "CookieCore-$env:RELEASE_VERSION.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: cookie-core-store-msix
+          name: cookie-core-windows-exe
           path: |
-            build/store-*/*.msix
-            build/store-*/*.sha256
-            build/store-*/build-report.json
-            build/store-*/image/CookieCore/AppxManifest.xml
+            build/windows-*/*.exe
+            build/windows-*/*.sha256
+            build/windows-*/build-report.json
           if-no-files-found: error
-      - name: Test diagnostics
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
-          name: store-test-diagnostics
+          name: windows-test-diagnostics
           path: |
             build/test-results/test/
             build/reports/tests/test/
-            build/store-tests/
-            build/app-image-smoke/**/result.txt
-            build/app-image-smoke/**/native-result.txt
-            build/app-image-smoke/**/*.png
+            build/app-image-smoke/
           if-no-files-found: warn
-# Artifact only. No releases, signing secrets, Store submission or automatic trigger.
+# Manual candidate build only: no signing secret, release, push or publication.
