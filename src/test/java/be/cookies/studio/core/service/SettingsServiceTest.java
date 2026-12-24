@@ -50,4 +50,18 @@ class SettingsServiceTest {
    assertEquals("#123456",new SettingsService(root).current().activeColors().get(ThemeColor.TEXT));
   }
  }
+ @Test void discordOnForExistingPlayersAndNeverTurnedBackOn() throws Exception {
+  String old="{\"version\":1,\"activeTheme\":\"RUBIS\",\"customThemes\":{},\"memoryMiB\":2048,\"installDirectory\":\"\"%s}";
+  Files.writeString(root.resolve("settings.json"),old.formatted(""));
+  var service=new SettingsService(root);
+  assertEquals(DiscordPresenceSettings.defaults(),service.current().discord());assertEquals(2048,service.current().memoryMiB());
+  service.update(c->c.discord(new DiscordPresenceSettings(false,true,false,true,true,true)));
+  service=new SettingsService(root);
+  service.update(c->c.minecraft(1024,""));service.update(c->c.accessibility(true,true));service.update(c->c.background(""));service.update(c->c.appearance("NEON",c.customThemes()));
+  assertEquals(new DiscordPresenceSettings(false,true,false,true,true,true),new SettingsService(root).current().discord());
+  Files.writeString(root.resolve("settings.json"),old.formatted(",\"discord\":{\"enabled\":false,\"playTime\":[]}"));
+  assertEquals(new DiscordPresenceSettings(false,true,true,true,true,true),new SettingsService(root).current().discord());
+  Files.writeString(root.resolve("settings.json"),old.formatted(",\"discord\":3"));
+  service=new SettingsService(root);assertEquals(DiscordPresenceSettings.defaults(),service.current().discord());assertEquals("RUBIS",service.current().activeTheme());
+ }
 }

@@ -27,7 +27,10 @@ public class OfficialInstanceService {
     public Catalog loadCatalog() throws IOException,InterruptedException {
         try{
             String body=fetch.get();var instances=parse(body);var envelope=new JsonObject();envelope.addProperty("savedAt",Instant.now().toString());envelope.add("catalog",JsonParser.parseString(body));
-            InstanceFiles.writeJson(cache,envelope);return new Catalog(instances,false,Instant.parse(envelope.get("savedAt").getAsString()),"Catalogue à jour");
+            try{InstanceFiles.writeJson(cache,envelope);}catch(IOException failure){
+                return new Catalog(instances,false,Instant.parse(envelope.get("savedAt").getAsString()),"Catalogue chargé · cache non enregistré");
+            }
+            return new Catalog(instances,false,Instant.parse(envelope.get("savedAt").getAsString()),"Catalogue à jour");
         }catch(IOException|RuntimeException failure){
             try{
                 var saved=InstanceFiles.readJson(cache,JsonObject.class);var instances=parse(saved.get("catalog").toString());var date=Instant.parse(saved.get("savedAt").getAsString());
@@ -73,6 +76,7 @@ public class OfficialInstanceService {
                 }
 
                 JsonObject object = element.getAsJsonObject();
+                if (object.has("visible") && !object.get("visible").getAsBoolean()) continue;
 
                 // Extraction des propriétés obligatoires
                 int id = object.get("id").getAsInt();
@@ -149,6 +153,8 @@ public class OfficialInstanceService {
                 );
 
                 // Ajout à la liste
+                if(object.has("description") && object.get("description").isJsonPrimitive()) instance=instance.withDescription(object.get("description").getAsString());
+                if(object.has("discordAssetKey") && object.get("discordAssetKey").isJsonPrimitive()) instance=instance.withDiscordAssetKey(object.get("discordAssetKey").getAsString());
                 instances.add(instance);
             }
 

@@ -96,7 +96,7 @@ public class NewsService {
         return response.body();
     }
 
-    private List<NewsItem> parseNews(String json)
+    static List<NewsItem> parseNews(String json)
             throws IOException {
 
         try {
@@ -109,6 +109,7 @@ public class NewsService {
             for (JsonElement element : array) {
 
                 JsonObject object = element.getAsJsonObject();
+                if (object.has("visible") && !object.get("visible").getAsBoolean()) continue;
 
                 NewsItem item = new NewsItem(
                         object.get("imageUrl").getAsString(),

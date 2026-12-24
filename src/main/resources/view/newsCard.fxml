@@ -9,11 +9,8 @@
 <VBox xmlns="http://javafx.com/javafx/25"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="be.cookies.studio.core.controller.NewsCardController" fx:id="newsCardRoot"
-      minWidth="280.0"
-      prefWidth="280.0"
-      maxWidth="Infinity"
-      minHeight="360.0"
-      maxHeight="Infinity"
+      minWidth="-Infinity" prefWidth="320" maxWidth="-Infinity"
+      minHeight="-Infinity" prefHeight="428" maxHeight="-Infinity"
       styleClass="news-card">
    <children>
       <!-- Image de l'actualité -->
@@ -24,23 +21,25 @@
                  pickOnBounds="true"/>
       <!-- Contenu de la carte -->
       <VBox spacing="10.0"
-            minHeight="-Infinity"
+            minHeight="0"
             styleClass="news-card-content"
             VBox.vgrow="ALWAYS">
          <children>
             <Label fx:id="categorieLabel"
                    styleClass="news-card-category"
-                   text="Catégorie"/>
+                   minWidth="0" text="Catégorie"/>
             <Label fx:id="titreLabel"
                    styleClass="news-card-title"
-                   text="Titre"
-                   minHeight="-Infinity"
+                   text="Titre" alignment="TOP_LEFT"
+                   minHeight="0" prefHeight="50" maxHeight="50"
+                   textOverrun="ELLIPSIS" ellipsisString="…"
                    maxWidth="Infinity"
                    wrapText="true"/>
             <Label fx:id="descriptionLabel"
                    styleClass="news-card-description"
-                   text="Description"
-                   minHeight="-Infinity"
+                   text="Description" alignment="TOP_LEFT"
+                   minHeight="0" prefHeight="56" maxHeight="56"
+                   textOverrun="ELLIPSIS" ellipsisString="…"
                    maxWidth="Infinity"
                    wrapText="true"/>
             <!-- Espace flexible vertical -->
@@ -56,7 +55,7 @@
                   <!-- Espace flexible horizontal -->
                   <Region HBox.hgrow="ALWAYS"/>
                   <Button fx:id="viewNewsButton"
-                          text="Lire →"
+                          text="Lire la suite →"
                           mnemonicParsing="false"
                           styleClass="news-card-view-button"
                           onAction="#openNews"/>

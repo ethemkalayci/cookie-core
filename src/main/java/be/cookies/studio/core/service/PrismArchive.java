@@ -18,8 +18,8 @@ final class PrismArchive {
             for(var value:j.getAsJsonArray("components")){
                 var c=value.getAsJsonObject();String uid=c.get("uid").getAsString();if(!ids.add(uid))throw new IOException("Composant dupliqué");
                 if(uid.equals("net.minecraft"))mc=c.get("version").getAsString();
-                if(uid.contains("quilt")||uid.contains("liteloader"))throw new IOException("Ce modloader n’est pas pris en charge par Cookie Core : "+uid);
-                ModLoader found=switch(uid){case "net.minecraftforge"->ModLoader.FORGE;case "net.neoforged"->ModLoader.NEOFORGE;case "net.fabricmc.fabric-loader"->ModLoader.FABRIC;default->null;};
+                if(uid.contains("liteloader"))throw new IOException("Ce modloader n’est pas pris en charge par Cookie Core : "+uid);
+                ModLoader found=switch(uid){case "org.quiltmc.quilt-loader"->ModLoader.QUILT;case "net.minecraftforge"->ModLoader.FORGE;case "net.neoforged"->ModLoader.NEOFORGE;case "net.fabricmc.fabric-loader"->ModLoader.FABRIC;default->null;};
                 if(found!=null){if(loader!=ModLoader.VANILLA)throw new IOException("Plusieurs modloaders incompatibles");loader=found;version=c.get("version").getAsString();}
             }
             if(mc==null||mc.isBlank())throw new IOException("Version Minecraft absente");return new Components(mc,loader,version);

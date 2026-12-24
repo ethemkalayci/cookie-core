@@ -47,13 +47,30 @@
 <Label text="Les réglages mémoire personnalisés dans Prism pour une instance restent prioritaires. Désactiver cette option laisse les réglages existants inchangés. Une nouvelle valeur est appliquée au prochain lancement ; ferme d'abord le Prism de Cookie Core s'il est ouvert." wrapText="true" styleClass="muted"/>
 </VBox>
 <VBox spacing="14" styleClass="settings-card,surface-card">
-<Label text="Dossier des nouvelles instances" styleClass="settings-heading"/>
+<Label text="Emplacement de Cookie Core" styleClass="settings-heading"/>
 <TextField fx:id="installPath" promptText="Vide : utiliser le dossier par défaut"/>
 <Label fx:id="defaultPath" wrapText="true" styleClass="muted"/>
-<FlowPane hgap="12" vgap="12"><Button wrapText="true" text="Choisir un dossier…" onAction="#chooseDirectory"/><Button wrapText="true" text="Revenir au dossier par défaut" onAction="#defaultDirectory"/></FlowPane>
-<Label text="Seules les nouvelles installations utilisent ce dossier. Les instances et sauvegardes existantes restent à leur emplacement. Sous Windows, un lien de dossier permet à Prism de retrouver chaque nouvelle instance." wrapText="true"/>
+<FlowPane hgap="12" vgap="12"><Button wrapText="true" text="Déplacer Cookie Core…" onAction="#chooseDirectory"/><Button wrapText="true" text="Revenir au dossier par défaut" onAction="#defaultDirectory"/></FlowPane>
+<Label text="Le déplacement inclut le launcher, Prism, tes réglages et toutes tes instances, même celles stockées ailleurs. Choisis un dossier sur un disque local NTFS. Une connexion Internet est nécessaire." wrapText="true"/>
 </VBox>
-<Button wrapText="true" text="Enregistrer Minecraft et stockage" onAction="#saveMinecraft"/>
+<Button wrapText="true" text="Enregistrer et appliquer" onAction="#saveMinecraft"/>
+</VBox></content></Tab>
+<Tab text="Intégration Discord"><content><VBox spacing="20">
+<padding><Insets top="24" right="12" bottom="24" left="12"/></padding>
+<VBox spacing="14" styleClass="settings-card,surface-card">
+<Label text="Discord Rich Presence" styleClass="settings-heading"/>
+<Label text="Quand Discord est ouvert sur ce PC, ton profil affiche ton activité dans Cookie Core. Aucune connexion ni réglage n’est nécessaire." wrapText="true" minHeight="-Infinity"/>
+<CheckBox fx:id="discordEnabled" text="Activer Discord Rich Presence" wrapText="true"/>
+<Separator/>
+<VBox fx:id="discordDetails" spacing="14">
+<CheckBox fx:id="discordLauncher" text="Afficher l’activité du launcher" wrapText="true"/>
+<CheckBox fx:id="discordName" text="Afficher le nom de l’instance" wrapText="true"/>
+<CheckBox fx:id="discordTime" text="Afficher le temps de jeu" wrapText="true"/>
+<CheckBox fx:id="discordVersion" text="Afficher la version Minecraft" wrapText="true"/>
+<CheckBox fx:id="discordLoader" text="Afficher le modloader" wrapText="true"/>
+</VBox>
+<Label text="Seules les informations cochées sont transmises à Discord, avec l’image du modpack et un lien vers le site de Cookie Core. Ton compte Minecraft, tes fichiers et tes dossiers ne sont jamais partagés. Les réglages de confidentialité de Discord restent prioritaires. Les changements s’appliquent immédiatement. Si tu fermes Cookie Core pendant une partie, il reste actif en arrière-plan pour Discord et s’arrête avec Minecraft." wrapText="true" minHeight="-Infinity" styleClass="muted"/>
+</VBox>
 </VBox></content></Tab>
 </tabs></TabPane>
 </VBox></StackPane></content></ScrollPane>

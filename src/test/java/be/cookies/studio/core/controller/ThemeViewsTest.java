@@ -37,7 +37,12 @@ class ThemeViewsTest {
  @Test void reducedTransparencyMakesNewsAndContentsOpaque() throws Exception {fx(()->{
   var news=new VBox();news.getStyleClass().add("home-news");
   Region card=new FXMLLoader(getClass().getResource("/view/newsCard.fxml")).load();news.getChildren().add(card);
-  var l=loader("instance");Parent instance=l.load();
+  Parent instance;
+  var profile=new LocalInstance("cookiecore-personal-"+UUID.randomUUID(),UUID.randomUUID().toString(),"Profil",root.resolve("instance").toString(),"1.20.1",ModLoader.VANILLA,"","",null);
+  var pageLoader=new FXMLLoader(getClass().getResource("/view/vanilla-view.fxml"));
+  var ui=new InstanceController(false,new InstanceManager(root));
+  pageLoader.setControllerFactory(type->ui);
+  instance=pageLoader.load();ui.display(List.of(profile),List.of());ui.details(profile.id());
   var shade=new Region();shade.getStyleClass().add("world-shade");
   var root=new VBox(shade,news,instance);ThemeService.attach(new Scene(root,1280,900));
   var opaque=javafx.css.PseudoClass.getPseudoClass("opaque");
@@ -73,7 +78,7 @@ class ThemeViewsTest {
   VBox rows=(VBox)view.lookup("#colorRows");assertEquals(ThemeColor.values().length,rows.getChildren().stream().filter(n->n instanceof FlowPane).count());
   FlowPane first=(FlowPane)rows.getChildren().stream().filter(n->n instanceof FlowPane).findFirst().orElseThrow();
   TextField hex=(TextField)first.getChildren().stream().filter(n->n instanceof TextField).findFirst().orElseThrow();
-  hex.setText("#123456");view.applyCss();assertTrue(view.getStyle().contains("-cc-background:#101216"));
+  hex.setText("#123456");view.applyCss();assertTrue(view.getStyle().contains("-cc-background:#123456"));
   assertEquals("#0E0B1D",Theme.AMETHYSTE.colors().get(ThemeColor.BACKGROUND));
   Button reset=(Button)first.getChildren().stream().filter(n->n instanceof Button).findFirst().orElseThrow();reset.fire();view.applyCss();assertTrue(view.getStyle().contains("-cc-background:#101216"));
   hex.setText("#654321");((SettingsController)l.getController()).dispose();view.applyCss();assertTrue(view.getStyle().contains("-cc-background:#101216"));

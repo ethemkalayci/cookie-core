@@ -11,22 +11,7 @@ public class NewsCacheService {
     private final Path cacheFile;
 
     public NewsCacheService() {
-        String localAppData = System.getenv("LOCALAPPDATA");
-
-        Path baseDirectory;
-
-        if (localAppData != null && !localAppData.isBlank()) {
-            baseDirectory = Path.of(localAppData);
-        } else {
-            baseDirectory = Path.of(
-                    System.getProperty("user.home"),
-                    ".cookiecore"
-            );
-        }
-
-        cacheFile = baseDirectory.resolve(
-                Path.of("CookiesStudio", "CookieCore", "cache", "news.json")
-        );
+        cacheFile=ApplicationStorage.root().resolve("cache/news.json");
     }
 
     public String load() throws IOException {

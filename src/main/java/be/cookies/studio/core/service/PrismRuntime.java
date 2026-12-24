@@ -14,9 +14,31 @@ public final class PrismRuntime {
     static final String SHA256 = "05841d0b3bfc0a8212658457cc6035e1c29cd7ffae919464e874e384cbe8d062";
     static final String URL = "https://github.com/PrismLauncher/PrismLauncher/releases/download/11.1.1/PrismLauncher-Windows-MinGW-w64-Portable-11.1.1.zip";
     public static Path executable(Path data) { return data.getParent().resolve("prism-runtime-11.1.1").resolve("prismlauncher.exe"); }
+    // Portable MinGW 11.1.1, from the archive pinned above. Recheck before each launch.
+    private static final Map<String,String> CORE = Map.of(
+            "prismlauncher.exe","2f21c41241d551eae016a8f4174027e6d8d1ebe02b43af0e91512458c9b0f19d",
+            "Qt6Core.dll","37cdae75bdf6cf330a32f7d7714f2b39d24de008643191b302d8207e16652370",
+            "Qt6Gui.dll","28460e680bf1d2532e2a1e7bc908f68f236be578f0c0e47b6e8020c6761d351f",
+            "Qt6Widgets.dll","4daaca2dd81ca661d27c6c59e0ae9761e24998729de917ea2b0470be5832566a",
+            "platforms/qwindows.dll","8206f617bd2c2b9caa94e134ff296dd77ecafe26bf08ac0f4fb8587c083cdc08");
+
+    private static void verifyRuntime(Path runtime) throws IOException {
+        for (var entry : CORE.entrySet()) {
+            var file = runtime.resolve(entry.getKey());
+            if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file)>100_000_000
+                    || !digest(file).equals(entry.getValue()))
+                throw new IOException("Moteur Prism incomplet ou modifié. Ferme Prism et renomme prism-runtime-11.1.1 avant de réessayer.");
+        }
+    }
     public static synchronized Path ensure(Path data) throws IOException {
         Path exe = executable(data);
-        if (Files.isRegularFile(exe) && Files.exists(exe.getParent().resolve(".cookiecore-runtime"))) return exe;
+        Path marker = exe.getParent().resolve(".cookiecore-runtime");
+        if (Files.isDirectory(exe.getParent(), LinkOption.NOFOLLOW_LINKS)
+                && Files.isRegularFile(marker, LinkOption.NOFOLLOW_LINKS)
+                && Files.size(marker) == SHA256.length() && SHA256.equals(Files.readString(marker))) {
+            verifyRuntime(exe.getParent());
+            return exe;
+        }
         if (!System.getProperty("os.name").startsWith("Windows") || !Set.of("amd64", "x86_64").contains(System.getProperty("os.arch")))
             throw new IOException("Cette version de Cookie Core nécessite Windows x64.");
         Files.createDirectories(data.getParent());
@@ -39,7 +61,8 @@ public final class PrismRuntime {
             verify(archive);
             extract(archive, staging);
             if (!Files.isRegularFile(staging.resolve("prismlauncher.exe"))) throw new IOException("Exécutable Prism absent de l'archive.");
-            Files.writeString(staging.resolve(".cookiecore-runtime"), SHA256);
+            verifyRuntime(staging);
+            Files.writeString(staging.resolve(".cookiecore-runtime"), SHA256, StandardOpenOption.CREATE_NEW);
             Files.move(staging, exe.getParent());
             return exe;
         } catch (InterruptedException e) {
@@ -52,10 +75,13 @@ public final class PrismRuntime {
         }
     }
     static void verify(Path archive) throws IOException {
+        if (!digest(archive).equals(SHA256)) throw new IOException("L'archive Prism ne correspond pas à l'empreinte officielle.");
+    }
+    private static String digest(Path archive) throws IOException {
         try {
             var digest = MessageDigest.getInstance("SHA-256");
             try (var input = Files.newInputStream(archive)) { byte[] b = new byte[65536]; int n; while ((n=input.read(b))!=-1) digest.update(b,0,n); }
-            if (!HexFormat.of().formatHex(digest.digest()).equals(SHA256)) throw new IOException("L'archive Prism ne correspond pas à l'empreinte officielle.");
+            return HexFormat.of().formatHex(digest.digest());
         } catch (NoSuchAlgorithmException e) { throw new IOException(e); }
     }
     static void extract(Path archive, Path directory) throws IOException {

@@ -26,7 +26,7 @@ class DesktopUiTest {
   try {
    var loader=new FXMLLoader(getClass().getResource("/view/shell-view.fxml"));loader.setControllerFactory(c->new ShellController(false));
    BorderPane shell=loader.load();ThemeService.attach(new Scene(shell,1280,720));
-   String[] buttons={"accueilButton","instancesButton","vanillaButton","downloadsButton","settingsButton","accountButton"};
+   String[] buttons={"accueilButton","instancesButton","vanillaButton","settingsButton","accountButton"};
    int[][] sizes={{1280,720},{1366,768},{1600,900},{1920,1080},{1024,576},{853,480},{760,480}};
    var host=(BorderPane)loader.getNamespace().get("contentContainer");
    for(String id:buttons){
@@ -69,13 +69,57 @@ class DesktopUiTest {
   ThemeViewsTest.snapshot(page,"build/ui-light-custom.png");
   ThemeService.preview(Theme.AMETHYSTE.colors());return null;
  });}
+ @Test void journalCardsUseTheSameSizeAndKeepTheArticleOnTheSite() throws Exception {fx(()->{
+  var grid=new TilePane(20,20);
+  grid.getStyleClass().add("news-grid");
+  var section=new VBox(grid);
+  section.getStyleClass().add("home-news");
+  var scene=new Scene(section,1080,490);
+  ThemeService.attach(scene);
+  var buttons=new ArrayList<Button>();
+  var descriptions=new ArrayList<Label>();
+  String[] bodies={"Une annonce très courte.", "Après plusieurs mois de développement, nous sommes heureux de vous annoncer la sortie officielle de Cookie Core !\n\n"+"Programme complet. ".repeat(1000), "🚀 Une nouvelle aventure !\n"+"W".repeat(900)};
+  for(int i=0;i<bodies.length;i++){
+   var f=new FXMLLoader(getClass().getResource("/view/newsCard.fxml"));
+   VBox card=f.load();
+   NewsCardController controller=f.getController();
+   controller.setNewsItem(new NewsItem("", "Annonce", i==0?"Nouveautés":"Cookie Core est enfin disponible ! ".repeat(i), bodies[i],
+       java.time.LocalDate.of(2026,12,23),"https://example.org/article?id="+(i+1),i+1));
+   // Replace the asynchronously loaded image so the snapshot also exercises the image slot.
+   var image=(javafx.scene.image.ImageView)f.getNamespace().get("newsImage");
+   image.setImage(new javafx.scene.image.Image(getClass().getResource("/images/logo/logo-core.png").toExternalForm()));
+   var label=(Label)f.getNamespace().get("descriptionLabel");
+   assertTrue(label.getText().endsWith("…"));
+   assertFalse(label.getText().contains("\n"));
+   assertTrue(label.getText().length()<=96);
+   assertNotEquals(bodies[i],label.getText());
+   descriptions.add(label);
+   buttons.add((Button)f.getNamespace().get("viewNewsButton"));
+   grid.getChildren().add(card);
+  }
+  section.applyCss();section.layout();
+  ThemeViewsTest.snapshot(grid,"build/ui-journal-fixed.png");
+  for(int i=0;i<3;i++){
+   var card=(VBox)grid.getChildren().get(i);
+   assertEquals(320,card.getWidth(),0.01);
+   assertEquals(428,card.getHeight(),0.01);
+   var button=buttons.get(i);
+   var bounds=button.localToScene(button.getBoundsInLocal());
+   assertEquals(buttons.getFirst().localToScene(buttons.getFirst().getBoundsInLocal()).getMinY(),bounds.getMinY(),1);
+   assertTrue(bounds.getMaxY()<=card.localToScene(card.getLayoutBounds()).getMaxY());
+   var desc=descriptions.get(i);
+   assertTrue(desc.localToScene(desc.getBoundsInLocal()).getMaxY()<bounds.getMinY());
+   assertNotNull(button.getOnAction());
+  }
+  return null;
+ });}
  @Test void longHomeTitleAndNewsCardsFitNarrowLayout() throws Exception {fx(()->{
   var loader=new FXMLLoader(getClass().getResource("/view/home-view.fxml"));loader.setControllerFactory(c->new HomeController(false));
   Parent page=loader.load();ThemeService.attach(new Scene(page,528,600));
   ((Label)loader.getNamespace().get("lastInstanceName")).setText("Une très longue aventure Minecraft à explorer ensemble dans de nouveaux mondes");
   var grid=(TilePane)loader.getNamespace().get("newsGrid");
   for(int i=0;i<3;i++){
-   var cardLoader=new FXMLLoader(getClass().getResource("/view/newsCard.fxml"));VBox card=cardLoader.load();card.prefWidthProperty().bind(grid.prefTileWidthProperty());
+   var cardLoader=new FXMLLoader(getClass().getResource("/view/newsCard.fxml"));VBox card=cardLoader.load();
    ((Label)cardLoader.getNamespace().get("titreLabel")).setText("Un titre d’actualité long qui doit rester entièrement lisible");
    assertNotNull(((Button)cardLoader.getNamespace().get("viewNewsButton")).getOnAction());
    grid.getChildren().add(card);

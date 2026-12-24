@@ -23,10 +23,12 @@ public class CookieCoreApp extends Application {
     @Override public void init() {
         try { launcherVersion = be.cookies.studio.core.distribution.LauncherUpdate.version(); } catch (Exception ignored) { }
         try { session = be.cookies.studio.core.service.LauncherSession.acquire(); }
-        catch (java.io.IOException error) { startupError = error.getMessage(); return; }
+        catch (java.io.IOException | IllegalStateException error) { startupError = error.getMessage(); return; }
         be.cookies.studio.core.service.SettingsService.get();
     }
-    @Override public void stop() { if (session != null) session.close(); }
+    @Override public void stop() {
+        if (session != null) session.close();
+    }
 
     @Override
     public void start(Stage stage) {
@@ -36,6 +38,7 @@ public class CookieCoreApp extends Application {
             alert.setContentText(startupError); alert.showAndWait();
             javafx.application.Platform.exit(); return;
         }
+        be.cookies.studio.core.discord.DiscordPresenceService.get().start();
         var logoUrl = getClass().getResource("/images/logo/logo-core.png");
 
         if (logoUrl == null) {
@@ -60,8 +63,16 @@ public class CookieCoreApp extends Application {
         introStage.getIcons().add(new Image(logoUrl.toExternalForm()));
 
         // Création du lecteur vidéo
-        Media media = new Media(videoUrl.toExternalForm());
-        MediaPlayer player = new MediaPlayer(media);
+        final Media media;
+        final MediaPlayer player;
+        try {
+            media = new Media(videoUrl.toExternalForm());
+            player = new MediaPlayer(media);
+        } catch (javafx.scene.media.MediaException | IllegalArgumentException error) {
+            System.err.println("Introduction indisponible : " + error.getClass().getSimpleName());
+            afficherInterfacePrincipale(stage);
+            return;
+        }
         MediaView mediaView = new MediaView(player);
 
         // Conteneur de la vidéo
@@ -82,7 +93,11 @@ public class CookieCoreApp extends Application {
         );
 
         // Action commune pour quitter l'introduction
+        var timeout = new javafx.animation.PauseTransition(javafx.util.Duration.seconds(25));
+        var finished = new java.util.concurrent.atomic.AtomicBoolean();
         Runnable terminerIntroduction = () -> {
+            if (!finished.compareAndSet(false, true)) return;
+            timeout.stop();
             player.dispose();
             afficherInterfacePrincipale(stage);
             introStage.close();
@@ -90,6 +105,9 @@ public class CookieCoreApp extends Application {
 
         // Lorsque la vidéo se termine
         player.setOnEndOfMedia(terminerIntroduction);
+        player.setOnHalted(terminerIntroduction);
+        media.setOnError(terminerIntroduction);
+        timeout.setOnFinished(event -> terminerIntroduction.run());
 
         // Si la lecture rencontre une erreur
         player.setOnError(() -> {
@@ -104,7 +122,13 @@ public class CookieCoreApp extends Application {
         introStage.show();
 
         // Démarrage de la lecture
-        player.play();
+        timeout.play();
+        try {
+            if (media.getError() != null || player.getError() != null) terminerIntroduction.run();
+            else player.play();
+        } catch (javafx.scene.media.MediaException error) {
+            terminerIntroduction.run();
+        }
     }
 
     private void afficherInterfacePrincipale(Stage stage) {
@@ -128,6 +152,8 @@ public class CookieCoreApp extends Application {
             stage.setMinWidth(760); stage.setMinHeight(480);
             stage.setMaximized(true);
             stage.setScene(scene);
+            stage.addEventHandler(javafx.stage.WindowEvent.WINDOW_CLOSE_REQUEST,
+                    event -> be.cookies.studio.core.discord.DiscordPresenceService.get().windowClosedByPlayer());
             stage.show();
             be.cookies.studio.core.distribution.LauncherUpdate.afterShown(stage);
 
@@ -141,5 +167,7 @@ public class CookieCoreApp extends Application {
 
     public static void main(String[] args) {
         launch(args);
+        // The interface and its locks are gone. A running game may keep its Discord presence.
+        be.cookies.studio.core.discord.DiscordPresenceService.get().finish();
     }
 }

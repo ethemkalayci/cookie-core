@@ -3,6 +3,23 @@ package be.cookies.studio.core.model;
 
 public class OfficialInstance extends GameInstance {
 
+    private String description;
+    public String description(){return description==null?"":description;}
+    public OfficialInstance withDescription(String text){
+        var copy=new OfficialInstance(getId(),getMinecraftVersion(),modpackVersion,getModLoader(),getLoaderVersion(),getName(),getImagePath(),downloadUrl,sha256);
+        copy.description=text;
+        copy.discordAssetKey=discordAssetKey;
+        return copy;
+    }
+    // Absent from older catalogs and inventories.
+    private String discordAssetKey;
+    /** Picture of the Discord application, unrelated to imagePath. May be null. */
+    public String discordAssetKey(){return discordAssetKey;}
+    public OfficialInstance withDiscordAssetKey(String key){
+        var copy=withDescription(description);
+        copy.discordAssetKey=key;
+        return copy;
+    }
     private final String modpackVersion;
     private final String downloadUrl;
     private final String sha256;

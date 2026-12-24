@@ -40,7 +40,7 @@ public final class SettingsService {
             int ram=j.get("memoryMiB").getAsInt();if(ram!=0&&(ram<1024||ram>MemorySettings.maxMiB()))ram=0;
             String path=j.get("installDirectory").getAsString();
             if(!path.isBlank()&&!Path.of(path).isAbsolute())path="";
-            current=new LauncherSettings(active,custom,ram,path,j.has("reducedMotion") && j.get("reducedMotion").getAsBoolean(),j.has("reducedTransparency") && j.get("reducedTransparency").getAsBoolean(),j.has("backgroundImage") && !j.get("backgroundImage").isJsonNull()?j.get("backgroundImage").getAsString():"");
+            current=new LauncherSettings(active,custom,ram,path,j.has("reducedMotion") && j.get("reducedMotion").getAsBoolean(),j.has("reducedTransparency") && j.get("reducedTransparency").getAsBoolean(),j.has("backgroundImage") && !j.get("backgroundImage").isJsonNull()?j.get("backgroundImage").getAsString():"",readDiscord(j.get("discord")));
         } catch(Exception e){current=LauncherSettings.defaults();warning="Préférences illisibles : valeurs sûres restaurées. Le fichier d'origine est conservé.";}
     }
     public synchronized LauncherSettings update(UnaryOperator<LauncherSettings> change) throws IOException {
@@ -56,6 +56,13 @@ public final class SettingsService {
         Path tmp=Files.createTempFile(file.getParent(),".settings-",".tmp");
         try {Files.writeString(tmp,JSON.toJson(json));CacheFiles.publish(tmp,file,true);current=next;warning="";return next;}
         finally{CacheFiles.cleanup(tmp);}
+    }
+    /** On unless the player chose otherwise: the section is absent before this feature existed. */
+    private static DiscordPresenceSettings readDiscord(JsonElement saved) {
+        if(saved==null || !saved.isJsonObject())return DiscordPresenceSettings.defaults();
+        var section=saved.getAsJsonObject();
+        java.util.function.Predicate<String> on=key->!section.has(key) || !section.get(key).isJsonPrimitive() || !"false".equals(section.get(key).getAsString());
+        return new DiscordPresenceSettings(on.test("enabled"),on.test("launcherActivity"),on.test("instanceName"),on.test("playTime"),on.test("minecraftVersion"),on.test("modLoader"));
     }
     // Legacy IDs are accepted only when loading existing preferences.
     // Subsequent saves use the new enum names for both active and custom themes.

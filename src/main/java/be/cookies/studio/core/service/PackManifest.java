@@ -10,7 +10,7 @@ final class PackManifest {
         String n=name.toLowerCase(Locale.ROOT);
         return n.startsWith(".cookiecore")||n.equals("instance.cfg")||n.equals("instance.cfg.before-cookiecore-memory")
             ||n.startsWith("minecraft/saves/")||n.startsWith(".minecraft/saves/")||n.startsWith("minecraft/screenshots/")||n.startsWith(".minecraft/screenshots/")
-            ||n.matches("(\\.minecraft|minecraft)/(options.*|servers.dat.*|usercache.json|logs/.*|crash-reports/.*|stats/.*)");
+            ||n.matches("(\\.minecraft|minecraft)/(options.*|config/(iris|oculus).properties|servers.dat.*|usercache.json|logs/.*|crash-reports/.*|stats/.*)");
     }
     static Map<String,String> read(Path folder) throws IOException {
         if(!Files.exists(folder.resolve(FILE)))return Map.of();var data=InstanceFiles.readJson(folder.resolve(FILE),Data.class);

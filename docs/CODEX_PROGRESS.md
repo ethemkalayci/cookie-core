@@ -146,3 +146,45 @@ InstanceOperationLock ne bloque plus toutes les applications Java identifiables 
 Paramètres / Apparence : choix PNG/JPEG (30 Mo max), aperçu, application immédiate et restauration du fond intégré. Copie privée dans backgrounds, validation et décodage hors thread UI ; préférence facultative compatible settings v1, conservée lors des modifications de thème, mémoire et accessibilité. Fonds contextuels inchangés ; recours au fond intégré si la copie devient illisible. Compilation et tests paramètres/présentation réussis ; test import, indépendance du fichier original, persistance, image invalide et restauration. Sélecteur de fichiers non testé manuellement.
 
 Vérification avant push : suite complète réussie (104 tests, 2 ignorés). Correction du défilement de la cloche vers les actualités en tenant compte des nouveaux conteneurs centrés.
+
+## 22 décembre 2026 · Distribution EXE indépendante
+
+Pour la mission Windows autonome, consulter [le bilan](DISTRIBUTION_FINAL_REPORT.md), [le suivi](DISTRIBUTION_PROGRESS.md) et [la matrice](DISTRIBUTION_VALIDATION.md). Les conclusions MSIX précédentes sont historiques pour ce périmètre. Tests internes autorisés, aucune diffusion publique.
+
+## 23 décembre 2026 · Installation et personnalisation, candidat local 1.0.198
+
+Branche fix/installation-themes. Choix du dossier dans WiX, cible de mise à jour voisine du programme, retrait MSI du prédécesseur uniquement après activation confirmée et sortie de l’assistant. Aucun effacement récursif. Migration via InstanceManager.move avec sauvegarde, option de regroupement et reprise des transferts déjà effectués. Rendu des couleurs personnelles et retrait de la navigation Téléchargements.
+
+Validation dans build/final198 avec test et packageWindowsExe. 171 tests réussis, deux ignorés. Contrôle du dialogue InstallDirDlg, des 248 composants et du SHA-256. Filtre de désinstallation testé avec six entrées simulées. EXE non signé, aucune publication. Prochaine vérification sur VM avec deux volumes, installation personnalisée, transfert et mise à jour réelle depuis 1.0.197, contrôle du raccourci Bureau et du retrait MSI. Un lancement manuel du setup seul ne déclenche pas le nettoyage de la mise à jour automatique.
+
+## 23 décembre 2026 · Cookie Core Admin
+
+Le contrôle de navigation AppImageSmoke vérifie désormais les cinq écrans et l’absence de l’onglet Téléchargements. Préparation via le panneau, build/Update-1.0.198-942a073c. Les 173 tests Java, les 24 contrôles de packaging et les démarrages MP4, secours et EXE natif ont réussi. Candidat 1.0.198 prêt à tester, notes enregistrées, sans signature ni diffusion du launcher. Utiliser uniquement le fichier du panneau pour la recette sur deux volumes. Site publié séparément dans cookie-core-data, commit b25b7b0.
+
+## 23 décembre 2026 · Déplacement complet, candidat local 1.0.199
+
+La page Minecraft et stockage choisit le dossier du programme et de ses données. La sauvegarde mémoire seule ne lance aucun déplacement. Le contrôle de Java sous Windows utilise les arguments disponibles puis une requête CIM avec retour par code de sortie. Aucun argument de processus n’est écrit dans les journaux. Le retrait de la version précédente reconnaît les enregistrements MSI utilisateur et machine et le double processus natif jpackage.
+
+Le déplacement requiert une version Windows installée et un installeur de la même version disponible sur GitHub avec manifeste signé valide. La confirmation couvre les anciennes versions MSI de Cookies Studio dans le même dossier parent. Les données originales restent en secours. La copie inclut les instances externes et les sauvegardes référencées. Le fichier CookieCore-location.txt sous CookiesStudio désigne les données actives. Les métadonnées et journaux de mise à jour restent dans LocalAppData. Le script migration.ps1 doit être inclus dans les ressources suivies pour Preparer-Update.ps1.
+
+Contrôles du candidat build/Update-1.0.199-58054327, empreinte 71318E3CFB9930F50D766D760824C8A22D2E8DF79FE84DF286CA4BE7EDCB73ED. Les 176 tests Java, les 24 contrôles de packaging et les démarrages MP4, secours et EXE natif ont réussi. Copie réelle de données temporaires de C vers H avec le runtime livré, empreinte du monde et mémoire vérifiées. Détection séparée d’un processus de test avec --gameDir. Reconnaissance en lecture seule du MSI 1.0.198. Quatre essais simulés dans tools/distribution/Test-Migration.ps1 via pwsh, succès et échecs de copie, d’installation et de démarrage.
+
+À valider avant diffusion sur VM Windows à deux volumes avec canal de test signé : autorisations MSI machine, déplacement dans un dossier avec espaces, fermeture puis relance, suppression des anciennes entrées Windows, raccourcis, restauration, retour au disque initial et mise à jour suivante. Ne pas utiliser l’installation personnelle pour cette recette. Aucun changement de version dans le panel, aucune signature ni publication.
+
+## 24 décembre 2026 — Instances et publication
+
+- Inventaire existant conservé. Les vues FXML utilisent un contrôleur commun, avec une collection officielle filtrée et une bibliothèque personnelle indépendante du réseau.
+- Visibilité optionnelle dans les deux flux, par défaut publique. Les installations hors catalogue restent gérables localement. Les anciennes applications peuvent toujours lire les fiches masquées.
+- Le contrôle des modifications utilisateur passe par InstancePolicy. InstanceLaunch coordonne les mises à jour de packs et le lancement Prism. Les mises à jour du logiciel restent indépendantes.
+- Les contenus sont lus sur des tâches de fond. Les changements de chargeur et les mises à jour passent par le journal de récupération. Une désinstallation propose de conserver la sauvegarde complète.
+- Vérification locale avec des profils temporaires. Aucun compte réel, lancement de Minecraft authentifié, déploiement, signature de version ou publication. Une recette en jeu reste nécessaire.
+
+## 24 décembre 2026 — Discord Rich Presence
+
+Présence automatique par l’IPC local de Discord, sans dépendance. Détails, limites et ajout d’images dans [DISCORD_RICH_PRESENCE.md](DISCORD_RICH_PRESENCE.md). Préférences dans la section facultative discord de settings.json (version 1 conservée), activées par défaut. Champ facultatif discordAssetKey dans le catalogue, l’inventaire et le panneau d’administration.
+
+Contrôles : 214 tests Java dont 4 ignorés, 12 tests du panneau, setup 1.0.201 de vérification compilé dans build/discord-final sans signature ni publication. Essai avec le client Discord réel : activités acceptées, image inconnue remplacée, faux processus de jeu suivi jusqu’à sa fin, désactivation et réactivation. Restent à faire : partie Minecraft réelle, redémarrage de Discord, bouton vu depuis un autre compte, installation et mise à jour sur la VM.
+
+Présence conservée après la fermeture de la fenêtre, à la demande de l’utilisateur : le processus reste sans interface jusqu’à la fin de Minecraft, sans retarder les mises à jour ni les déplacements.
+
+Correctif prévu en 1.0.202 : sans discordAssetKey, essai de l’image portant le nom du modpack. 215 tests Java dont 4 ignorés. Les quatre images sont reconnues par le client Discord réel.

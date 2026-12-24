@@ -48,4 +48,24 @@ class ReleaseTest {
         Files.write(file,new byte[]{1});assertThrows(SecurityException.class,()->release.verifyFile(file));
     }
     @Test void updaterDisabledInGradle() {assertFalse(LauncherUpdate.packaged());}
+    @Test void rejectsAmbiguousSignedFields() {
+        String json = new String(manifest("1.2.0"), java.nio.charset.StandardCharsets.UTF_8);
+        for (String replacement : List.of("3.9", "3e0", "\"3\"", "[3]", "4,\"size\":3", "18446744073709551619")) {
+            var bytes = json.replace("\"size\":3", "\"size\":" + replacement).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            assertThrows(SecurityException.class, () -> verify(bytes), replacement);
+        }
+    }
+
+    @Test void migrationOnlyAcceptsCurrentSignedVersion()throws Exception{
+        var bytes=manifest("1.0.199");
+        var sig=sign(bytes);
+        var key=pair.getPublic().getEncoded();
+        assertEquals("1.0.199",Release.forMigration(bytes,sig,key,"1.0.199",now).version());
+        assertThrows(SecurityException.class,()->Release.verify(bytes,sig,key,"1.0.199",now));
+        for(String v:List.of("1.0.198","1.0.200"))
+            assertThrows(SecurityException.class,()->Release.forMigration(bytes,sig,key,v,now));
+        assertThrows(SecurityException.class,()->Release.forMigration(bytes,sig,key,"1.0.199",now.plusSeconds(86400*60L)));
+        bytes[0]^=1;
+        assertThrows(SecurityException.class,()->Release.forMigration(bytes,sig,key,"1.0.199",now));
+    }
 }

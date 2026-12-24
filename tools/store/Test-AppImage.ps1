@@ -1,4 +1,4 @@
-param([string]$Version='1.0.0',[Parameter(Mandatory)][string]$Jdk,[switch]$SkipNative,[string]$ImageDirectory,[string]$EvidenceDirectory)
+param([string]$Version='1.0.0',[Parameter(Mandatory)][string]$Jdk,[switch]$SkipNative,[string]$ImageDirectory,[string]$EvidenceDirectory,[ValidatePattern('^CookieCore(-[0-9]+\.[0-9]+\.[0-9]+)?\.exe$')][string]$ExecutableName='CookieCore.exe')
 . "$PSScriptRoot\StorePackaging.ps1"
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $image = if ($ImageDirectory) { [IO.Path]::GetFullPath($ImageDirectory) } else { Join-Path $root "build\store-$Version\image\CookieCore" }
@@ -45,7 +45,7 @@ if ($LASTEXITCODE) { throw 'Smoke agent packaging failed' }
 $profile = Join-Path $out 'native'
 [IO.Directory]::CreateDirectory("$profile\temp") | Out-Null
 $start = [Diagnostics.ProcessStartInfo]::new()
-$start.FileName = "$image\CookieCore.exe"
+$start.FileName = "$image\$ExecutableName"
 $start.UseShellExecute = $false
 $start.WorkingDirectory = $profile
 foreach ($key in @('LOCALAPPDATA','APPDATA','USERPROFILE')) { $start.EnvironmentVariables[$key]=$profile }

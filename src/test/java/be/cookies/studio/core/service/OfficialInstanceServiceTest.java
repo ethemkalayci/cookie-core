@@ -39,4 +39,13 @@ public class OfficialInstanceServiceTest {
             System.err.println("Chargement interrompu.");
         }
     }
+ @org.junit.jupiter.api.Test void discordAssetKeyIsOptional() throws Exception {
+  String pack="{\"id\":4,\"name\":\"NeoDino\",\"minecraftVersion\":\"1.20.1\",\"modLoader\":\"FORGE\",\"loaderVersion\":\"47.4.28\",\"modpackVersion\":\"1.0.1\",\"description\":\"Dinos\"%s}";
+  for(String none:new String[]{"",",\"discordAssetKey\":null",",\"discordAssetKey\":{}"})
+   org.junit.jupiter.api.Assertions.assertNull(OfficialInstanceService.parse("["+pack.formatted(none)+"]").getFirst().discordAssetKey());
+  var read=OfficialInstanceService.parse("["+pack.formatted(",\"discordAssetKey\":\"neodino\"")+"]").getFirst();
+  org.junit.jupiter.api.Assertions.assertEquals("neodino",read.discordAssetKey());
+  org.junit.jupiter.api.Assertions.assertEquals("Dinos",read.description());
+  org.junit.jupiter.api.Assertions.assertEquals("neodino",read.withDescription("Autre").discordAssetKey());
+ }
 }

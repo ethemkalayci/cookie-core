@@ -52,7 +52,12 @@ dependencies {
     implementation("com.google.code.gson:gson:2.14.0")
 }
 
+tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
+
 tasks.test {
+    inputs.property("imageSmoke",providers.environmentVariable("COOKIECORE_IMAGE_SMOKE").orElse("false"))
+    inputs.property("packFixture",providers.environmentVariable("COOKIECORE_FIXTURE_ZIP").orElse(""))
+    systemProperty("cookiecore.runtime.integration", providers.gradleProperty("prismIntegration").orElse("false").get())
     useJUnitPlatform()
     // JavaFX libraries loaded on the test classpath belong to unnamed modules.
     jvmArgs("--enable-native-access=ALL-UNNAMED")
@@ -92,6 +97,7 @@ val packageInput by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("package-input"))
     from(tasks.jar)
     from(configurations.runtimeClasspath)
+    from("tools/distribution/notices") { into("notices") }
 }
 // The fourth version component is reserved for Microsoft Store.
 require(releaseVersion.split('.').let { parts ->
@@ -151,9 +157,10 @@ fun windowsPackage(name: String, mode: String) = tasks.register<Exec>(name) {
     dependsOn(packageInput)
     doFirst {
         val jdk = javaToolchains.launcherFor(java.toolchain).get().metadata.installationPath.asFile
-        commandLine("powershell.exe", "-NoProfile", "-File", "tools/distribution/Package.ps1",
+        commandLine("pwsh.exe", "-NoProfile", "-File", "tools/distribution/Package.ps1",
             "-Version", releaseVersion, "-Jdk", jdk.absolutePath, "-Mode", mode,
             "-BuildDirectory", layout.buildDirectory.get().asFile.absolutePath)
+        updatePublicKey.orNull?.let { args("-PublicKey", file(it).absolutePath) }
     }
 }
 windowsPackage("packageWindowsAppImage", "AppImage")

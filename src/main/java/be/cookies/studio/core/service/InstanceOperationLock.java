@@ -14,23 +14,51 @@ final class InstanceOperationLock implements AutoCloseable {
         if(value==null){channel.close();throw new IOException("Une autre fenêtre Cookie Core travaille sur les instances.");}lock=value;
     }
     static void requireIdle(Path data) throws IOException {
+        boolean unknown=false;
         for(var process:ProcessHandle.allProcesses().toList()){
             if(process.pid()==ProcessHandle.current().pid())continue;
-            var info=process.info();String command=info.command().orElse("").toLowerCase(Locale.ROOT);
-            if(command.endsWith("prismlauncher.exe")||command.endsWith("/prismlauncher"))throw new IOException("Ferme Prism et Minecraft avant de modifier les fichiers, puis réessaie.");
-            if(isMinecraftJava(command,info.arguments().orElse(new String[0])))
-                throw new IOException(info.arguments().orElse(new String[0]).length==0
-                    ? "Un processus Java ne peut pas être identifié. Ferme le jeu et les applications Java non nécessaires, puis réessaie."
-                    : "Minecraft est actif. Ferme le jeu avant de modifier les instances, puis réessaie.");
-
+            var info=process.info();
+            String command=info.command().orElse("").toLowerCase(Locale.ROOT);
+            if(command.endsWith("prismlauncher.exe")||command.endsWith("/prismlauncher"))
+                throw new IOException("Ferme Prism et Minecraft avant de modifier les fichiers, puis réessaie.");
+            String[] args=info.arguments().orElse(new String[0]);
+            if(isMinecraftJava(command,args))throw gameRunning();
+            if(javaExecutable(command) && args.length==0)unknown=true;
         }
+        if(unknown && System.getProperty("os.name").startsWith("Windows")) {
+            // Le JDK Windows omet souvent les arguments. Ne jamais exporter la ligne de commande
+            // (elle peut contenir des identifiants) : Windows renvoie uniquement un code de sortie.
+            String script="""
+                $ErrorActionPreference='Stop'
+                $jvms=Get-CimInstance Win32_Process -Filter "Name='java.exe' OR Name='javaw.exe'"
+                foreach($j in $jvms) {
+                  if($j.CommandLine -match '(?i)(org\\.(prismLauncher|multimc)\\.EntryPoint|net\\.(minecraft\\.|fabricmc\\.loader\\.|neoforged\\.bootstrap\\.|minecraftforge\\.bootstrap\\.)|org\\.quiltmc\\.loader\\.|cpw\\.mods\\.(modlauncher|bootstraplauncher)\\.|--gameDir\\b)'){exit 10}
+                }
+                exit 0
+                """;
+            var probe=new ProcessBuilder(Path.of(System.getenv("SystemRoot"),"System32","WindowsPowerShell","v1.0","powershell.exe").toString(),
+                    "-NoProfile","-NonInteractive","-WindowStyle","Hidden","-EncodedCommand",
+                    Base64.getEncoder().encodeToString(script.getBytes(java.nio.charset.StandardCharsets.UTF_16LE)))
+                    .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            try {
+                if(!probe.waitFor(12,java.util.concurrent.TimeUnit.SECONDS)){
+                    probe.destroyForcibly();throw new IOException("Windows ne répond pas à la vérification de Minecraft. Réessaie.");
+                }
+                if(probe.exitValue()==10)throw gameRunning();
+                if(probe.exitValue()!=0)throw new IOException("Windows n’a pas pu vérifier si Minecraft est ouvert.");
+            } catch(InterruptedException e){Thread.currentThread().interrupt();throw new InterruptedIOException();}
+        }
+    }
+    private static IOException gameRunning(){
+        return new IOException("Minecraft est actif. Ferme le jeu avant de modifier les instances, puis réessaie.");
+    }
+    private static boolean javaExecutable(String command){
+        String executable=command.replace('\\','/').toLowerCase(Locale.ROOT);
+        return executable.endsWith("/java.exe")||executable.endsWith("/javaw.exe")||executable.endsWith("/java");
     }
     /** Classify the launch target, not every JVM (IDE, Gradle and tools also use Java). */
     static boolean isMinecraftJava(String command,String[] arguments) {
-        String executable=command.replace('\\','/').toLowerCase(Locale.ROOT);
-        if(!(executable.endsWith("/java.exe")||executable.endsWith("/javaw.exe")||executable.endsWith("/java")))return false;
-        // An unreadable JVM command line cannot safely be classified as unrelated.
-        if(arguments.length==0)return true;
+        if(!javaExecutable(command))return false;
         for(String argument:arguments) {
             String value=argument.toLowerCase(Locale.ROOT);
             if(value.equals("org.prismlauncher.entrypoint")||value.equals("org.multimc.entrypoint")

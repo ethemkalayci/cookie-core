@@ -47,11 +47,14 @@ public class HomeController {
                 var manager=new be.cookies.studio.core.service.InstanceManager();
                 var saved=manager.last();
                 if(saved.isPresent()){
-                    localLast=manager.get(saved.get().id());localLastAt=saved.get().at();
+                    var last=manager.get(saved.get().id());
+                    if(last.official()!=null&&!published(last.official()))return null;
+                    localLast=last;localLastAt=saved.get().at();
                     lastInstalled=manager.status(localLast,null).state()==be.cookies.studio.core.service.InstanceManager.State.INSTALLED;
                     return null;
                 }
                 var entry = new be.cookies.studio.core.service.LastInstanceService().load().orElse(null);
+                if(entry!=null&&!published(entry.instance()))return null;
                 lastInstalled = entry != null && new be.cookies.studio.core.service.PrismLauncherService()
                         .installedInstanceId(entry.instance()).isPresent();
                 return entry;
@@ -63,6 +66,9 @@ public class HomeController {
             lastInstancePlay.setDisable(false);
         });
         startWorker(task, "home-last-instance");
+    }
+    private boolean published(be.cookies.studio.core.model.OfficialInstance item)throws Exception{
+        return new be.cookies.studio.core.service.OfficialInstanceService().loadCatalog().instances().stream().anyMatch(i->i.getId()==item.getId());
     }
     void showLastInstance(be.cookies.studio.core.service.LastInstanceService.Entry entry) {
         lastEntry = entry;
@@ -127,7 +133,9 @@ public class HomeController {
             @Override protected Boolean call() throws Exception {
                 var prism = new be.cookies.studio.core.service.PrismLauncherService();
                 if (new be.cookies.studio.core.service.PrismAccountService(prism.getDataDirectory()).readSelected().isEmpty()) return false;
-                if(localLast!=null)new be.cookies.studio.core.service.InstanceManager().launch(localLast.id());else prism.launchInstance(instance); return true;
+                var target=localLast!=null?localLast.official():instance;
+                return be.cookies.studio.core.service.InstanceLaunch.start(localLast!=null?localLast.id():"cookiecore-official-"+instance.getId(),target,false,
+                    (step,done,total)->updateMessage(step))!=be.cookies.studio.core.service.InstanceLaunch.Result.CONNECT;
             }
         };
         task.setOnSucceeded(e -> {
@@ -143,6 +151,7 @@ public class HomeController {
             launching=false; lastInstancePlay.setDisable(false);
             lastInstanceStatus.setText("Lancement impossible : " + task.getException().getMessage());
         });
+        task.messageProperty().addListener((o,a,b)->lastInstanceStatus.setText(b));
         startWorker(task, "home-launch");
     }
     private static void startWorker(Task<?> task, String name) {
@@ -192,11 +201,6 @@ public class HomeController {
         accountWorker.setDaemon(true); if (backgroundLoading) accountWorker.start();
         loadLastInstance();
         if (backgroundLoading) loadNews();
-        newsGrid.prefTileWidthProperty().bind(javafx.beans.binding.Bindings.createDoubleBinding(() -> {
-            double width = Math.max(280, newsGrid.getWidth());
-            int columns = Math.max(1, (int) ((width + newsGrid.getHgap()) / (280 + newsGrid.getHgap())));
-            return (width - (columns - 1) * newsGrid.getHgap()) / columns;
-        }, newsGrid.widthProperty(), newsGrid.hgapProperty()));
     }
 
 
@@ -302,8 +306,6 @@ public class HomeController {
 
                 controller.setHostServices(hostServices);
                 controller.setNewsItem(item);
-
-                card.prefWidthProperty().bind(newsGrid.prefTileWidthProperty());
 
                 newsGrid.getChildren().add(card);
             } catch (IOException e) {

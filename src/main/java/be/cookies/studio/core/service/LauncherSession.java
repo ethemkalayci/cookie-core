@@ -17,6 +17,11 @@ public final class LauncherSession implements AutoCloseable {
     private final List<FileLock> locks = new ArrayList<>();
 
     public static LauncherSession acquire() throws IOException {
+        Path gate=ApplicationStorage.local().resolve("migration.lock");
+        if(Files.exists(gate) && System.getenv("COOKIECORE_MOVE_HEALTH")==null){
+            try(var check=FileChannel.open(gate,StandardOpenOption.READ)){}
+            catch(IOException locked){throw new IOException("Déplacement de Cookie Core en cours. Attends la fin du transfert.",locked);}
+        }
         Path data = new PrismLauncherService().getDataDirectory().getParent();
         String local = System.getenv("LOCALAPPDATA");
         Path legacy = local == null || local.isBlank() ? null : Path.of(local, "Programs", "CookieCore");

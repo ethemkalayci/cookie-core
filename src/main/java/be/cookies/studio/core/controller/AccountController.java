@@ -22,7 +22,6 @@ public class AccountController {
     private final boolean backgroundLoading;
     private boolean hasProfile;
     @FXML private Label profileName, profileBadge, profileInitial, profileDescription;
-    @FXML private Button refreshButton;
     @FXML private Label statusLabel;
     @FXML private Button connectButton, finishButton, cancelButton;
     @FXML private ProgressIndicator progress;
@@ -39,7 +38,6 @@ public class AccountController {
         progress.managedProperty().bind(busy);
         finishButton.visibleProperty().bind(busy); finishButton.managedProperty().bind(busy);
         cancelButton.visibleProperty().bind(busy); cancelButton.managedProperty().bind(busy);
-        refreshButton.disableProperty().bind(busy);
         displayProfile(Optional.empty());
         if (backgroundLoading) refresh();
     }

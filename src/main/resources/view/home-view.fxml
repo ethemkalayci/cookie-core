@@ -26,7 +26,7 @@
   <StackPane alignment="TOP_CENTER" minWidth="0"><VBox maxWidth="1368" minWidth="0" fx:id="newsSection" spacing="16" styleClass="home-news">
    <Label text="Le journal du studio" styleClass="section-title"/>
    <Label fx:id="newsStatusLabel" text="Les prochaines annonces apparaîtront ici." wrapText="true" styleClass="home-news-description"/>
-   <TilePane minWidth="0" fx:id="newsGrid" hgap="20" vgap="20" prefColumns="3" prefTileWidth="280" tileAlignment="TOP_LEFT" styleClass="news-grid"/>
+   <TilePane minWidth="0" fx:id="newsGrid" hgap="20" vgap="20" prefColumns="3" tileAlignment="TOP_LEFT" styleClass="news-grid"/>
   </VBox>
  </StackPane>
  </VBox></StackPane></content></ScrollPane></children>

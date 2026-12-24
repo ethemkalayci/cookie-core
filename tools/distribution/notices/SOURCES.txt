@@ -1,0 +1,13 @@
+libffi.md https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/modules/javafx.media/src/main/legal/libffi.md
+error-prone-2.48.0.txt https://raw.githubusercontent.com/google/error-prone/v2.48.0/COPYING
+directshow.md https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/modules/javafx.media/src/main/legal/directshow.md
+JavaFX-ADDITIONAL_LICENSE_INFO.txt https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/ADDITIONAL_LICENSE_INFO
+gstreamer.md https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/modules/javafx.media/src/main/legal/gstreamer.md
+pipewire.md https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/modules/javafx.graphics/src/main/legal/pipewire.md
+glib.md https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/modules/javafx.media/src/main/legal/glib.md
+fxsvgimage-1.2.txt https://raw.githubusercontent.com/hervegirod/fxsvgimage/1.2/LICENSE
+jpeg_fx.md https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/modules/javafx.graphics/src/main/legal/jpeg_fx.md
+mesa3d.md https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/modules/javafx.graphics/src/main/legal/mesa3d.md
+JavaFX-LICENSE.txt https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/LICENSE
+JavaFX-ASSEMBLY_EXCEPTION.txt https://raw.githubusercontent.com/openjdk/jfx/1718dc767543023a5466304c09fb2d39711cb1a8/ASSEMBLY_EXCEPTION
+gson-2.14.0.txt https://raw.githubusercontent.com/google/gson/gson-parent-2.14.0/LICENSE

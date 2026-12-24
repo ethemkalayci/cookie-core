@@ -54,10 +54,7 @@ public class PrismLauncherService {
     }
 
     private static Path defaultRoot() {
-        String local = System.getenv("LOCALAPPDATA");
-        return local == null || local.isBlank()
-                ? Path.of(System.getProperty("user.home"), ".cookiecore")
-                : Path.of(local, "CookiesStudio", "CookieCore");
+        return ApplicationStorage.root();
     }
 
     public Path getDataDirectory() {
@@ -346,6 +343,7 @@ public class PrismLauncherService {
                 if (uid.equals("net.minecraft")) minecraft = version;
                 if (uid.equals("net.minecraftforge")) { loader = "FORGE"; loaderVersion = version; }
                 if (uid.equals("net.neoforged")) { loader = "NEOFORGE"; loaderVersion = version; }
+                if (uid.equals("org.quiltmc.quilt-loader")) { loader = "QUILT"; loaderVersion = version; }
                 if (uid.equals("net.fabricmc.fabric-loader")) { loader = "FABRIC"; loaderVersion = version; }
             }
             if (!instance.getMinecraftVersion().equals(minecraft))

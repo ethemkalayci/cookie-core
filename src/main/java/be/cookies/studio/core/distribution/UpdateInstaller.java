@@ -47,12 +47,15 @@ public final class UpdateInstaller {
         }
         try (lock) {
             Process candidate = null;
+            Path unusedInstaller = null;
             try {
                 requireNoInstaller(env.root);
                 Release release = Release.verify(Activation.read(env.stage.resolve("release.json"), 16384),
                         Activation.read(env.stage.resolve("release.sig"), 64), env.key, env.current, env.now());
                 Path installer = env.stage.resolve("installer.exe"), target = env.target(release.version());
                 release.verifyFile(installer);
+                unusedInstaller = installer;
+                env.destination=target.getParent();
                 if (Files.exists(target.getParent(), LinkOption.NOFOLLOW_LINKS))
                     throw new IOException("Version directory exists; recover/uninstall it explicitly before retrying");
                 if (Files.exists(env.stage.resolve("healthy"), LinkOption.NOFOLLOW_LINKS))
@@ -62,6 +65,7 @@ public final class UpdateInstaller {
                 Process setup;
                 try {
                     setup = env.startInstaller(installer);
+                    unusedInstaller = null; // A live or timed-out installer owns its payload.
                 } catch (Exception startFailure) {
                     // No process was created, so this transaction can be released.
                     try { Files.delete(env.root.resolve("installer-transaction")); }
@@ -71,6 +75,9 @@ public final class UpdateInstaller {
                 if (!env.awaitInstaller(setup))
                     throw new IOException("Installer still running; interlock retained, installer not terminated");
                 Files.delete(env.root.resolve("installer-transaction"));
+                // Setup exited. Activation needs only the signed metadata and health journal.
+                try { Files.deleteIfExists(installer); }
+                catch (IOException cleanup) { System.err.println("Installer cleanup deferred (file locked or inaccessible)"); }
                 if (setup.exitValue() != 0) throw new IOException("Installer exit " + setup.exitValue());
                 env.state("PROBING");
                 candidate = env.startCandidate(target);
@@ -82,6 +89,10 @@ public final class UpdateInstaller {
                 env.activate();
                 // No rollback or journal write after successful activation.
             } catch (Exception failure) {
+                if (unusedInstaller != null) {
+                    try { Files.deleteIfExists(unusedInstaller); }
+                    catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+                }
                 boolean stopped = true;
                 if (candidate != null) {
                     try { stopped = env.stopCandidate(candidate); }
@@ -115,7 +126,7 @@ public final class UpdateInstaller {
             this.previous = previous; this.key = key.clone(); this.parentPid = parentPid;
         }
         Instant now() { return Instant.now(); }
-        Path target(String version) { return LauncherUpdate.installed(version); }
+        Path target(String version) { return LauncherUpdate.nextTo(previous,version); }
         boolean awaitParent() throws Exception {
             var parent = ProcessHandle.of(parentPid);
             if (parent.isEmpty()) return true;
@@ -132,8 +143,9 @@ public final class UpdateInstaller {
             } catch (Exception failure) { channel.close(); throw failure; }
         }
         void state(String value) throws IOException { Files.writeString(stage.resolve("state"), value); }
+        private Path destination;
         Process startInstaller(Path installer) throws IOException {
-            return new ProcessBuilder(installer.toString(), "/quiet", "/norestart").start();
+            return new ProcessBuilder(installer.toString(), "/quiet", "/norestart", "INSTALLDIR="+destination).start();
         }
         boolean awaitInstaller(Process setup) throws InterruptedException { return setup.waitFor(10, TimeUnit.MINUTES); }
         Process startCandidate(Path target) throws IOException {

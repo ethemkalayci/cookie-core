@@ -4,6 +4,7 @@ public enum ModLoader {
     FORGE,
     NEOFORGE,
     FABRIC,
+    QUILT,
     VANILLA;
 
 

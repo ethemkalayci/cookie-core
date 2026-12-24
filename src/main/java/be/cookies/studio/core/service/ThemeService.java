@@ -31,6 +31,7 @@ public final class ThemeService {
     public static boolean reducedTransparency(){return SettingsService.get().current().reducedTransparency();}
     public static Map<ThemeColor,String> renderedColors(Map<ThemeColor,String> saved){
         var result=new EnumMap<ThemeColor,String>(saved);
+        if(Arrays.stream(Theme.values()).noneMatch(theme -> theme.colors().equals(saved))) return result;
         for(var key:ThemeColor.values()) {
             String neutral=switch(key){
                 case BACKGROUND, OVERLAY -> "#101216";
@@ -58,6 +59,8 @@ public final class ThemeService {
         var accent=javafx.scene.paint.Color.web(active.get(ThemeColor.ACCENT));
         int red=(int)(28+accent.getRed()*32),green=(int)(31+accent.getGreen()*32),blue=(int)(39+accent.getBlue()*32);
         style.append(String.format(java.util.Locale.ROOT,"-cc-material: rgba(%d,%d,%d,.78);-cc-material-solid: rgb(%d,%d,%d);-cc-wash: rgba(%d,%d,%d,.52);",red,green,blue,red,green,blue,red,green,blue));
+        boolean personal=Arrays.stream(Theme.values()).noneMatch(theme -> theme.colors().equals(active));
+        root.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("personal"),personal);
         root.setStyle(style.toString());
         root.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("opaque"),reducedTransparency());
         root.requestLayout();

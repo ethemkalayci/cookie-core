@@ -67,13 +67,23 @@ public class NewsCardController {
         this.hostServices = hostServices;
     }
 
+    /** Keep the article body on the website, including for short announcements. */
+    static String preview(String body) {
+        String text = body.strip().replaceAll("(?U)\\s+", " ");
+        if (text.isEmpty()) return "";
+        int limit = Math.min(95, text.length() - 1);
+        int end = text.lastIndexOf(' ', limit);
+        if (end < 1) return "Découvrir l’annonce sur le site…";
+        return text.substring(0, end).stripTrailing() + "…";
+    }
+
     public void setNewsItem(NewsItem news) {
 
         this.item = news;
 
         categorieLabel.setText(news.getCategorie());
-        titreLabel.setText(news.getTitre());
-        descriptionLabel.setText(news.getDescription());
+        titreLabel.setText(news.getTitre().replaceAll("(?U)\\s+", " ").strip());
+        descriptionLabel.setText(preview(news.getDescription()));
 
         dateLabel.setText(
                 news.getPublicationDate().format(DATE_FORMATTER)

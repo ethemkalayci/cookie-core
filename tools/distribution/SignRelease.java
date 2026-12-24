@@ -28,7 +28,11 @@ class SignRelease {
             """.formatted(version,issued,issued.plusSeconds(90L*86400),Files.size(exe),hash,version,version);
         byte[] bytes=json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         var factory=KeyFactory.getInstance("Ed25519");var signer=Signature.getInstance("Ed25519");
-        signer.initSign(factory.generatePrivate(new PKCS8EncodedKeySpec(Files.readAllBytes(Path.of(args[2])))));
+        byte[] raw = args[2].equals("--stdin") ? System.in.readNBytes(1025) : Files.readAllBytes(Path.of(args[2]));
+        try {
+            if (raw.length > 1024) throw new InvalidKeyException("Oversized signing key");
+            signer.initSign(factory.generatePrivate(new PKCS8EncodedKeySpec(raw)));
+        } finally { java.util.Arrays.fill(raw, (byte)0); }
         signer.update(bytes);byte[] signature=signer.sign();
         signer.initVerify(factory.generatePublic(new X509EncodedKeySpec(Files.readAllBytes(Path.of(args[3])))));
         signer.update(bytes);if(!signer.verify(signature))throw new SecurityException("Public key does not match signer");

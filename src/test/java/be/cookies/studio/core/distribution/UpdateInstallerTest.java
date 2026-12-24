@@ -28,7 +28,7 @@ class UpdateInstallerTest {
         Instant now() { return DistributionFixtures.NOW; }
         Path target(String version) { return root.resolve(version).resolve("launcher.exe"); }
         boolean awaitParent() { return parentExited; }
-        AutoCloseable acquireLock() { if(!lockAvailable)return null; lockHeld=true; return ()->lockHeld=false; }
+        AutoCloseable acquireLock() throws Exception { if(!lockAvailable)return null; lockHeld=true; return ()->lockHeld=false; }
         void state(String value) throws IOException {
             if(journalFails || (commitJournalFails && value.equals("COMMITTED")))throw new IOException("synthetic full disk");
             super.state(value);
@@ -64,15 +64,25 @@ class UpdateInstallerTest {
     void retained() throws Exception { assertEquals("retained-activation",Files.readString(root.resolve("active"))); }
     Exception fails() { return assertThrows(Exception.class,()->UpdateInstaller.run(env)); }
 
+    @Test void customVolumeAndCommitGate() throws Exception {
+        Path custom=root.resolve("Mes jeux").resolve("Launcher").resolve("CookieCore-1.0.192.exe");
+        assertEquals(root.resolve("Mes jeux/CookieCore-1.0.193/CookieCore-1.0.193.exe"),LauncherUpdate.nextTo(custom,"1.0.193"));
+        env.activateFails=true;
+        fails();
+        assertFalse(PreviousInstallation.committed(root,DistributionFixtures.ID,"1.0.193"));
+    }
+
     @Test void commitsOnlyAfterHealthAndRetainsPreviousFiles() throws Exception {
         Files.writeString(env.previous,"old binary sentinel");
         UpdateInstaller.run(env);
         assertEquals(DistributionFixtures.ID,Files.readString(root.resolve("active")));
         assertEquals("COMMITTED",Files.readString(env.stage.resolve("state")));
+        assertTrue(PreviousInstallation.committed(root,DistributionFixtures.ID,"1.0.193"));
         assertEquals("old binary sentinel",Files.readString(env.previous));
         assertEquals("1.0.193",Activation.selected(root,env.key,env.current,DistributionFixtures.NOW).version());
         assertEquals(0,env.previousStarts);assertFalse(env.candidate.destroyed);assertFalse(env.lockHeld);
         assertFalse(Files.exists(root.resolve("installer-transaction")));
+        assertFalse(Files.exists(env.stage.resolve("installer.exe")));
     }
     @Test void parentTimeoutDoesNotStartSecondLauncher() throws Exception {
         env.parentExited=false;fails();retained();assertEquals(0,env.previousStarts);assertEquals(0,env.installerStarts);
@@ -95,9 +105,11 @@ class UpdateInstallerTest {
     @Test void partialTargetIsNeverOverwritten() throws Exception {
         Path target=env.target("1.0.193");Files.createDirectories(target.getParent());Files.writeString(target,"unknown");
         fails();retained();assertEquals("unknown",Files.readString(target));assertEquals(0,env.installerStarts);
+        assertFalse(Files.exists(env.stage.resolve("installer.exe")));
     }
     @Test void installerTimeoutRetainsCrashInterlockAndNeverKillsInstaller() throws Exception {
         env.installerFinished=false;env.setup.alive=true;fails();retained();
+        assertTrue(Files.exists(env.stage.resolve("installer.exe")));
         assertFalse(env.setup.destroyed);assertTrue(env.setup.alive);assertEquals(0,env.candidateStarts);assertEquals(1,env.previousStarts);
         assertEquals(DistributionFixtures.ID,Files.readString(root.resolve("installer-transaction")));
         assertThrows(IOException.class,()->UpdateInstaller.requireNoInstaller(root));
@@ -107,7 +119,8 @@ class UpdateInstallerTest {
         assertEquals(0,env.installerStarts);assertEquals("prior interrupted attempt",Files.readString(root.resolve("installer-transaction")));
     }
     @Test void failedInstallerLaunchReleasesOnlyItsInterlock() throws Exception {
-        env.installerStartFails=true;fails();retained();assertFalse(Files.exists(root.resolve("installer-transaction")));
+        env.installerStartFails=true;fails();retained();
+        assertFalse(Files.exists(env.stage.resolve("installer.exe")));assertFalse(Files.exists(root.resolve("installer-transaction")));
         assertEquals(1,env.previousStarts);
     }
     @Test void nonzeroInstallerExitDoesNotProbeCandidate() throws Exception {
@@ -140,6 +153,42 @@ class UpdateInstallerTest {
                 .replace("2027-02-25T00:00:00Z","2026-11-27T01:00:00Z").getBytes(java.nio.charset.StandardCharsets.UTF_8);
         Files.write(env.stage.resolve("release.json"),bytes);Files.write(env.stage.resolve("release.sig"),fixture.sign(bytes));
         fails();retained();assertEquals(0,env.installerStarts);
+    }
+    @Test void concurrentRequestsCannotLaunchTwoInstallers() throws Exception {
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var finish = new java.util.concurrent.CountDownLatch(1);
+        var real = new UpdateInstaller.Environment(root,env.id,env.current,env.previous,env.key,123);
+        var first = new FakeEnvironment() {
+            @Override AutoCloseable acquireLock() throws Exception { return real.acquireLock(); }
+            @Override boolean awaitInstaller(Process process) {
+                entered.countDown();
+                try { return finish.await(10,TimeUnit.SECONDS); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
+            }
+        };
+        String otherId = java.util.UUID.randomUUID().toString();
+        Path other = Files.createDirectory(root.resolve(otherId));
+        for (String file : new String[]{"release.json","release.sig","installer.exe"})
+            Files.copy(first.stage.resolve(file),other.resolve(file));
+        var second = new UpdateInstaller.Environment(root,otherId,env.current,env.previous,env.key,123) {
+            @Override boolean awaitParent() { return true; }
+            @Override Instant now() { return DistributionFixtures.NOW; }
+            @Override Path target(String version) { return first.target(version); }
+            @Override Process startInstaller(Path installer) { throw new AssertionError("Concurrent installer"); }
+            @Override void startPrevious() { throw new AssertionError("Concurrent recovery"); }
+        };
+        try(var pool=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var task=pool.submit(()->{UpdateInstaller.run(first);return true;});
+            try {
+                assertTrue(entered.await(5,TimeUnit.SECONDS));
+                assertThrows(java.nio.channels.OverlappingFileLockException.class,()->UpdateInstaller.run(second));
+                assertEquals(first.id, Files.readString(root.resolve("installer-transaction")));
+            } finally { finish.countDown(); }
+            assertTrue(task.get(5,TimeUnit.SECONDS));
+        }
+        assertEquals(1,first.installerStarts);
+        assertEquals(first.id,Files.readString(root.resolve("active")));
+        assertTrue(Files.readString(other.resolve("state")).startsWith("RECOVERY:"));
     }
     @Test void actualFileLockContentionIsRejected() throws Exception {
         var real=new UpdateInstaller.Environment(root,env.id,env.current,env.previous,env.key,123);

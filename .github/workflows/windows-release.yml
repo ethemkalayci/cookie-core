@@ -14,19 +14,16 @@ concurrency:
 jobs:
   build:
     runs-on: windows-2025
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Acquire pinned portable WiX
-        shell: pwsh
-        run: |
-          ./tools/distribution/Get-Wix.ps1
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          "$PWD\build\toolchain\wix3141" | Out-File -FilePath $env:GITHUB_PATH -Append
       - name: Build and test candidate (no publication)
         shell: pwsh
         env:
@@ -35,35 +32,24 @@ jobs:
         run: |
           $ErrorActionPreference='Stop'
           if (-not $env:UPDATE_PUBLIC_KEY) { throw 'Public Ed25519 key required: configure COOKIECORE_UPDATE_PUBLIC_KEY_BASE64 (public data only)' }
-          $extra=@('-PrequireUpdatePublicKey=true')
-          if ($env:UPDATE_PUBLIC_KEY) {
-            $key=Join-Path $env:RUNNER_TEMP 'distribution-key.der'
-            [IO.File]::WriteAllBytes($key,[Convert]::FromBase64String($env:UPDATE_PUBLIC_KEY))
-            $extra += "-PupdatePublicKeyFile=$key"
-          }
-          ./gradlew.bat test check packageWindowsExe "-PreleaseVersion=$env:RELEASE_VERSION" @extra --no-daemon
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Runtime and native app-image smoke (not installation acceptance)
-        shell: pwsh
-        env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: |
-          ./tools/store/Test-AppImage.ps1 -Version $env:RELEASE_VERSION -Jdk $env:JAVA_HOME -ImageDirectory "build/windows-$env:RELEASE_VERSION/image/CookieCore-$env:RELEASE_VERSION" -ExecutableName "CookieCore-$env:RELEASE_VERSION.exe"
+          $key=Join-Path $env:RUNNER_TEMP 'distribution-key.der'
+          [IO.File]::WriteAllBytes($key,[Convert]::FromBase64String($env:UPDATE_PUBLIC_KEY))
+          ./tools/distribution/New-Candidate.ps1 -Version $env:RELEASE_VERSION -PublicKey $key -OnlineTests
       - uses: actions/upload-artifact@v4
         with:
-          name: cookie-core-windows-exe
+          name: cookie-core-windows-candidate
           path: |
-            build/windows-*/*.exe
-            build/windows-*/*.sha256
-            build/windows-*/build-report.json
+            build/candidate-*/windows-*/*.exe
+            build/candidate-*/windows-*/*.sha256
+            build/candidate-*/windows-*/build-report.json
+            build/candidate-*/windows-*/image/*/app/*.jar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: windows-test-diagnostics
           path: |
-            build/test-results/test/
-            build/reports/tests/test/
-            build/app-image-smoke/
+            build/candidate-*/test-results/test/
+            build/candidate-*/reports/tests/test/
+            build/candidate-*/smoke/*/*result.txt
           if-no-files-found: warn
-# Manual candidate build only: no signing secret, release, push or publication.

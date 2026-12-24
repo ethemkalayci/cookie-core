@@ -28,14 +28,14 @@ public class AppImageSmoke {
         if (failure != null) throw new AssertionError("Packaged runtime smoke failed", failure);
         if (!passed) throw new AssertionError("Application exited before verification");
         Files.writeString(output.resolve("result.txt"), "PASS: bundled Java/JavaFX, " +
-            (fallback ? "missing-video fallback" : "MP4 playback and shell") + ", six navigation screens, clean exit\n");
+            (fallback ? "missing-video fallback" : "MP4 playback and shell") + ", five navigation screens, clean exit\n");
     }
     /** Test-only agent: observes the unmodified native EXE / PackagedLauncher entry. */
     public static void premain(String directory) throws Exception {
         output=Path.of(directory); Files.createDirectories(output); fallback=false;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try { Files.writeString(output.resolve("native-result.txt"),
-                passed && failure==null ? "PASS: native CookieCore.exe, MP4, six screens, clean shutdown\n" : "FAIL: native launcher smoke\n"); }
+                passed && failure==null ? "PASS: native CookieCore.exe, MP4, five screens, clean shutdown\n" : "FAIL: native launcher smoke\n"); }
             catch(Exception error) { error.printStackTrace(); }
         }));
         Thread.setDefaultUncaughtExceptionHandler((thread,error)->{ failure=error; Platform.exit(); });
@@ -56,7 +56,7 @@ public class AppImageSmoke {
         Timeline timer;
         int ticks, navigation;
         javafx.scene.Node previousPage;
-        final String[] pages={"accueilButton","instancesButton","vanillaButton","downloadsButton","settingsButton","accountButton"};
+        final String[] pages={"accueilButton","instancesButton","vanillaButton","settingsButton","accountButton"};
         @Override public void start(Stage stage) {
             super.start(stage);
             monitor(stage);
@@ -80,6 +80,7 @@ public class AppImageSmoke {
                         .map(w -> (Stage)w).findFirst().orElse(null);
                     if (activeStage == null) return;
                     if (!activeStage.isShowing() || activeStage.getScene()==null || activeStage.getScene().lookup("#accueilButton")==null) return;
+                    if (activeStage.getScene().lookup("#downloadsButton")!=null) throw new AssertionError("Unexpected downloads tab");
                     if (!fallback && !played) throw new AssertionError("MP4 playback was not observed");
                     if (navigation > 0) {
                         var content = (javafx.scene.layout.BorderPane)activeStage.getScene().lookup("#contentContainer");

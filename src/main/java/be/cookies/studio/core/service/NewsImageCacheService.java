@@ -38,23 +38,7 @@ public class NewsImageCacheService {
     private final Path cacheDirectory;
 
     public NewsImageCacheService() {
-
-        String localAppData = System.getenv("LOCALAPPDATA");
-
-        Path baseDirectory;
-
-        if (localAppData != null && !localAppData.isBlank()) {
-            baseDirectory = Path.of(localAppData);
-        } else {
-            baseDirectory = Path.of(
-                    System.getProperty("user.home"),
-                    ".cookiecore"
-            );
-        }
-
-        cacheDirectory = baseDirectory.resolve(
-                Path.of("CookiesStudio", "CookieCore", "cache", "images")
-        );
+        cacheDirectory=ApplicationStorage.root().resolve("cache/images");
     }
 
     NewsImageCacheService(Path directory) { cacheDirectory=directory; }

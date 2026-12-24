@@ -13,9 +13,8 @@
   </HBox>
   <Label text="EXPLORER" styleClass="nav-caption"/>
   <Button fx:id="accueilButton" text="Accueil" maxWidth="Infinity" styleClass="nav-button"/>
-  <Button fx:id="instancesButton" text="Instances" maxWidth="Infinity" styleClass="nav-button"/>
-  <Button fx:id="vanillaButton" text="Minecraft Vanilla" maxWidth="Infinity" styleClass="nav-button"/>
-  <Button fx:id="downloadsButton" text="Téléchargements" maxWidth="Infinity" styleClass="nav-button"/>
+  <Button fx:id="instancesButton" text="Cookies Studio" maxWidth="Infinity" styleClass="nav-button"/>
+  <Button fx:id="vanillaButton" text="Mes instances" maxWidth="Infinity" styleClass="nav-button"/>
   <Region minHeight="0" VBox.vgrow="ALWAYS"/>
   <Separator/>
   <Label text="TON ESPACE" styleClass="nav-caption"/>

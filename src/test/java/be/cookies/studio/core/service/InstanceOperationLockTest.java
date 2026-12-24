@@ -17,8 +17,8 @@ class InstanceOperationLockTest {
             assertTrue(InstanceOperationLock.isMinecraftJava("C:/jdk/bin/JAVAW.EXE",new String[]{main}));
         assertTrue(InstanceOperationLock.isMinecraftJava("/usr/bin/java",new String[]{"custom.Launch","--gameDir","/games/test"}));
     }
-    @Test void unreadableJavaProcessesRemainProtectedButOtherExecutablesDoNot() {
-        assertTrue(InstanceOperationLock.isMinecraftJava("C:/jdk/bin/java.exe",new String[0]));
+    @Test void missingArgumentsAreNotProofOfMinecraft() {
+        assertFalse(InstanceOperationLock.isMinecraftJava("C:/jdk/bin/java.exe",new String[0]));
         assertFalse(InstanceOperationLock.isMinecraftJava("C:/tools/notjava.exe",new String[0]));
     }
 }

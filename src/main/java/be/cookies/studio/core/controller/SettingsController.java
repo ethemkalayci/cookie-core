@@ -3,6 +3,7 @@ package be.cookies.studio.core.controller;
 import be.cookies.studio.core.model.*;
 import be.cookies.studio.core.service.*;
 import javafx.fxml.FXML;
+import be.cookies.studio.core.distribution.ApplicationMove;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -23,6 +24,8 @@ public class SettingsController {
     @FXML private Label status, contrastWarning, memoryInfo, ramValue, defaultPath;
     @FXML private Slider ramSlider;
     @FXML private CheckBox useMemory, reducedMotion, reducedTransparency;
+    @FXML private CheckBox discordEnabled, discordLauncher, discordName, discordTime, discordVersion, discordLoader;
+    @FXML private VBox discordDetails;
     @FXML private ComboBox<MemorySettings.Target> memoryTarget;
     @FXML private Button deleteTheme;
     @FXML private VBox settingsContent;
@@ -43,10 +46,16 @@ public class SettingsController {
         var current=settings.current();
         reducedMotion.setSelected(current.reducedMotion());reducedTransparency.setSelected(current.reducedTransparency());
         reducedMotion.setOnAction(e->saveAccessibility());reducedTransparency.setOnAction(e->saveAccessibility());
+        var discord=current.discord();
+        discordEnabled.setSelected(discord.enabled());discordLauncher.setSelected(discord.launcherActivity());
+        discordName.setSelected(discord.instanceName());discordTime.setSelected(discord.playTime());
+        discordVersion.setSelected(discord.minecraftVersion());discordLoader.setSelected(discord.modLoader());
+        discordDetails.disableProperty().bind(discordEnabled.selectedProperty().not());
+        for(var box:List.of(discordEnabled,discordLauncher,discordName,discordTime,discordVersion,discordLoader))box.setOnAction(e->saveDiscord());
         useMemory.setSelected(current.memoryMiB()!=0);ramSlider.setValue(current.memoryMiB()==0?Math.min(4,ramSlider.getMax()):current.memoryMiB()/1024.0);
         ramSlider.disableProperty().bind(useMemory.selectedProperty().not());
-        installPath.setText(current.installDirectory());
-        defaultPath.setText("Par défaut : "+settings.root().resolve("prism-data").resolve("instances"));
+        installPath.setText(ApplicationMove.currentFolder().toString());
+        defaultPath.setText("Données actuelles : "+settings.root());
         memoryInfo.setText(String.format(Locale.FRANCE,"RAM totale : %.1f Go • disponible actuellement : %.1f Go • plafond conseillé : %.1f Go",MemorySettings.totalMiB()/1024.,MemorySettings.freeMiB()/1024.,ramSlider.getMax()));
         ramSlider.valueProperty().addListener((o,a,b)->updateRam());updateRam();
         refreshChoices();loadDraft(current.activeTheme());
@@ -80,6 +89,12 @@ public class SettingsController {
     private void saveAccessibility(){
         boolean motion=reducedMotion.isSelected(), transparency=reducedTransparency.isSelected();
         work(()->settings.update(c->c.accessibility(motion,transparency)),()->{ThemeService.restore();status.setText("Confort visuel enregistré.");},false);
+    }
+    private void saveDiscord(){
+        var choice=new DiscordPresenceSettings(discordEnabled.isSelected(),discordLauncher.isSelected(),discordName.isSelected(),discordTime.isSelected(),discordVersion.isSelected(),discordLoader.isSelected());
+        // Applied even when the page was left before the end of the save.
+        work(()->{settings.update(c->c.discord(choice));be.cookies.studio.core.discord.DiscordPresenceService.get().settingsChanged();return null;},
+                ()->status.setText(choice.enabled()?"Préférences Discord enregistrées.":"Discord Rich Presence désactivée."),false);
     }
     private void updateRam(){ramValue.setText(String.format(Locale.FRANCE,"%.2f Go",ramSlider.getValue())+(ramSlider.getValue()*1024>MemorySettings.freeMiB()?" — mémoire libre actuellement inférieure à ce choix":""));}
     private void refreshChoices(){
@@ -144,16 +159,32 @@ public class SettingsController {
         work(()->settings.update(c->{var all=new LinkedHashMap<>(c.customThemes());all.remove(id);return c.appearance(c.activeTheme().equals(id)?"AMETHYSTE":c.activeTheme(),all);}),()->{ThemeService.preview(settings.current().activeColors());refreshChoices();loadDraft(settings.current().activeTheme());status.setText("Thème personnel supprimé.");},true);
     }
     @FXML private void chooseDirectory(){
-        DirectoryChooser chooser=new DirectoryChooser();chooser.setTitle("Dossier des nouvelles instances");
+        DirectoryChooser chooser=new DirectoryChooser();chooser.setTitle("Emplacement de Cookie Core et de toutes ses données");
         var chosen=chooser.showDialog(installPath.getScene().getWindow());if(chosen!=null)installPath.setText(chosen.getAbsolutePath());
     }
-    @FXML private void defaultDirectory(){installPath.clear();}
+    @FXML private void defaultDirectory(){installPath.setText(ApplicationMove.defaultFolder().toString());}
     @FXML private void saveMinecraft(){
-        int ram=useMemory.isSelected()?(int)Math.round(ramSlider.getValue()*4)*256:0;String input=installPath.getText().trim();
-        work(()->{
-            String path=input.isBlank()?"":InstanceStorage.validate(input).toString();
-            return settings.update(c->c.minecraft(ram,path));
-        },()->status.setText("Préférences enregistrées. Le dossier s'applique uniquement aux nouvelles installations."),false);
+        int ram=useMemory.isSelected()?(int)Math.round(ramSlider.getValue()*4)*256:0;
+        final java.nio.file.Path destination;
+        try{destination=ApplicationMove.destination(installPath.getText());}
+        catch(IllegalArgumentException ex){status.setText("Choisis un dossier Windows valide.");return;}
+        if(destination.equals(ApplicationMove.currentFolder())){
+            work(()->settings.update(c->c.minecraft(ram,c.installDirectory())),
+                    ()->status.setText("Réglages mémoire enregistrés."),false);
+            return;
+        }
+        var confirm=new Alert(Alert.AlertType.CONFIRMATION,
+                "Destination : "+destination+"\n\nFerme Prism et Minecraft. Cookie Core va se fermer, copier et vérifier tes données, puis réinstaller la même version sur le disque choisi.\n\n"
+                +"Les anciennes versions Windows du même dossier seront désinstallées. Une copie de secours des données restera à l’emplacement initial. Ne débranche aucun disque pendant le transfert.",
+                ButtonType.YES,ButtonType.CANCEL);
+        confirm.setHeaderText("Déplacer Cookie Core et toutes les instances ?");
+        ThemeService.attach(confirm);
+        confirm.initOwner(installPath.getScene().getWindow());
+        if(confirm.showAndWait().orElse(ButtonType.CANCEL)!=ButtonType.YES)return;
+        status.setText("Vérification de Windows et téléchargement de l’installeur signé…");
+        migrationPending=true;
+        work(()->{ApplicationMove.begin(destination,ram);return null;},
+                javafx.application.Platform::exit,false);
     }
 
     private void loadMemoryTargets(){
@@ -170,12 +201,13 @@ public class SettingsController {
         ThemeService.attach(confirm);confirm.initOwner(memoryTarget.getScene().getWindow());if(confirm.showAndWait().orElse(ButtonType.NO)!=ButtonType.YES)return;
         work(()->{MemorySettings.adoptDefault(target,settings.current().memoryMiB(),settings.root().resolve("prism-data"));return null;},()->{status.setText("Cette instance utilise maintenant la mémoire par défaut Cookie Core.");loadMemoryTargets();},false);
     }
+    private boolean migrationPending;
     private void work(Callable<?> operation,Runnable done,boolean restoreOnFailure){
         status.getStyleClass().remove("error");
         settingsContent.setDisable(true);
         Task<Object> task=new Task<>(){@Override protected Object call()throws Exception{return operation.call();}};
-        task.setOnSucceeded(e->{settingsContent.setDisable(false);if(!disposed)done.run();else if(restoreOnFailure)ThemeService.preview(settings.current().activeColors());});
-        task.setOnFailed(e->{settingsContent.setDisable(false);if(restoreOnFailure)ThemeService.preview(settings.current().activeColors());status.getStyleClass().add("error");status.setText("Enregistrement impossible : "+task.getException().getMessage());});
+        task.setOnSucceeded(e->{settingsContent.setDisable(false);if(!disposed || migrationPending)done.run();else if(restoreOnFailure)ThemeService.preview(settings.current().activeColors());});
+        task.setOnFailed(e->{migrationPending=false;settingsContent.setDisable(false);if(restoreOnFailure)ThemeService.preview(settings.current().activeColors());status.getStyleClass().add("error");status.setText("Enregistrement impossible : "+task.getException().getMessage());});
         Thread worker=new Thread(task,"settings-save");worker.setDaemon(false);worker.start();
     }
     public void dispose(){disposed=true;if(editing)ThemeService.preview(settings.current().activeColors());}

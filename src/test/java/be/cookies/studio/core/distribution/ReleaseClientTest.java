@@ -2,6 +2,7 @@ package be.cookies.studio.core.distribution;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import java.io.*;
+import java.nio.file.*;
 import java.net.*;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -43,4 +44,35 @@ class ReleaseClientTest {
         assertThrows(IOException.class,()->fetch(r,10,Duration.ofMillis(20))); assertTrue(r.disconnected);
     }
     @Test void boundsRedirectLoops() throws Exception {var r=new Reply();r.code=302;r.redirect=SOURCE.toString();assertThrows(IOException.class,()->fetch(r,10,Duration.ofSeconds(1)));}
+    @org.junit.jupiter.api.io.TempDir Path temp;
+    @Test void rejectsTruncatedMetadata() throws Exception {
+        var reply = new Reply();
+        reply.length = 5;
+        assertThrows(IOException.class, () -> fetch(reply, 10, Duration.ofSeconds(1)));
+    }
+    @Test void rejectedDownloadsLeaveNoPayload() throws Exception {
+        Path partial = temp.resolve("installer.part"), ready = temp.resolve("installer.exe");
+        var release = new Release("1.2.0", SOURCE, 3, "0".repeat(64));
+        for (byte[] bytes : new byte[][]{{1,2}, {1,2,3}, {1,2,3,4}}) {
+            var reply = new Reply();
+            reply.bytes = bytes;
+            assertThrows(Exception.class, () -> ReleaseClient.downloadToNewFile(release, partial, ready, p -> {}, u -> reply));
+            assertTrue(reply.disconnected);
+            assertFalse(Files.exists(partial));
+            assertFalse(Files.exists(ready));
+        }
+        Files.writeString(partial, "sentinel");
+        assertThrows(FileAlreadyExistsException.class,
+                () -> ReleaseClient.downloadToNewFile(release, partial, ready, p -> {}, u -> null));
+        assertEquals("sentinel", Files.readString(partial));
+    }
+    @Test void cancelledStageLeavesUnknownFilesUntouched() throws Exception {
+        Path stage = new DistributionFixtures().stage(temp);
+        Path witness = Files.writeString(stage.resolve("witness"), "preserve");
+        LauncherUpdate.discardDownload(stage);
+        assertEquals("preserve", Files.readString(witness));
+        assertFalse(Files.exists(stage.resolve("installer.exe")));
+        assertFalse(Files.exists(stage.resolve("release.json")));
+        assertFalse(Files.exists(stage.resolve("release.sig")));
+    }
 }

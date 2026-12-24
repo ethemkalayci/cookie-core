@@ -48,8 +48,6 @@ public class ShellController {
     @FXML
     private Button vanillaButton;
     @FXML
-    private Button downloadsButton;
-    @FXML
     private Button settingsButton;
     @FXML
     private Button accountButton;
@@ -83,7 +81,6 @@ public class ShellController {
         accueilButton.setGraphic(loadIcon("home.svg"));
         instancesButton.setGraphic(loadIcon("layers.svg"));
         vanillaButton.setGraphic(loadIcon("cube.svg"));
-        downloadsButton.setGraphic(loadIcon("download.svg"));
         settingsButton.setGraphic(loadIcon("settings.svg"));
         accountButton.setGraphic(loadIcon("user.svg"));
 
@@ -99,10 +96,6 @@ public class ShellController {
             selectButton(vanillaButton);
             loadView("vanilla-view.fxml");
         });
-        downloadsButton.setOnAction(event -> {
-            selectButton(downloadsButton);
-            loadView("downloads-view.fxml");
-        });
         settingsButton.setOnAction(event -> {
             selectButton(settingsButton);
             loadView("settings-view.fxml");
@@ -114,7 +107,10 @@ public class ShellController {
 
     private void showAccount(Runnable afterConnection) {
         if (settingsController != null) { settingsController.dispose(); settingsController = null; }
-        ++pageGeneration;
+        long signInPage=++pageGeneration;
+        var previousPage=(Parent)contentContainer.getCenter();
+        var previousButton=activeButton;
+        var previousArt=((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).artworkSource();
         ((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).showArtwork(null);
         selectButton(accountButton);
         try {
@@ -123,8 +119,16 @@ public class ShellController {
             Parent page = loader.load();
             AccountController controller = loader.getController();
             Runnable connected = () -> {
-                selectButton(accueilButton); loadView("home-view.fxml");
-                if (afterConnection != null) afterConnection.run();
+                if(signInPage!=pageGeneration)return;
+                if(afterConnection==null||previousPage==null||previousButton==null){
+                    selectButton(accueilButton);loadView("home-view.fxml");
+                    return;
+                }
+                ++pageGeneration;
+                selectButton(previousButton);
+                present(previousPage);
+                ((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).showArtwork(previousArt);
+                afterConnection.run();
             };
             controller.setOnConnected(connected);
             present(page);
@@ -153,18 +157,17 @@ public class ShellController {
             if (fileName.equals("home-view.fxml")) {
                 HomeController homeController = file.getController();
                 homeController.setHostServices(hostServices);
-                homeController.setArtworkConsumer(path -> {if(request==pageGeneration)((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).showArtwork(path);});
-                homeController.setInstanceActions(() -> { selectButton(instancesButton); loadView("instance-view.fxml"); }, this::showAccount);
+                homeController.setArtworkConsumer(path -> {if(request==pageGeneration||contentContainer.getCenter()==page)((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).showArtwork(path);});
+                homeController.setInstanceActions(() -> { selectButton(instancesButton); loadView("instance-view.fxml"); }, action->{if(contentContainer.getCenter()==page)showAccount(action);});
             }
 
             if (file.getController() instanceof InstanceController controller) {
-                controller.setArtworkConsumer(path -> {if(request==pageGeneration)((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).showArtwork(path);});
-                controller.setAccountRequest(this::showAccount);
-                controller.setOnLaunched(() -> { selectButton(accueilButton); loadView("home-view.fxml"); });
+                controller.setArtworkConsumer(path -> {if(request==pageGeneration||contentContainer.getCenter()==page)((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).showArtwork(path);});
+                controller.setAccountRequest(action->{if(contentContainer.getCenter()==page)showAccount(action);});
+                controller.setOnLaunched(() -> { if(request==pageGeneration)loadView(fileName); });
             }
-            if (file.getController() instanceof VanillaController controller) controller.setAccountRequest(this::showAccount);
             if (file.getController() instanceof SettingsController controller) settingsController = controller;
-            if(!fileName.equals("home-view.fxml") && !fileName.equals("instance-view.fxml"))((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).showArtwork(null);
+            if(!fileName.equals("home-view.fxml") && !(file.getController() instanceof InstanceController))((be.cookies.studio.core.ui.ImmersiveShell)shellRoot).showArtwork(null);
             if(file.getController() instanceof DownloadsController controller)controller.setBrowse(() -> {selectButton(instancesButton);loadView("instance-view.fxml");});
             present(page);
         }catch (IOException e){
@@ -221,6 +224,10 @@ public class ShellController {
 
 
         activeButton = selectedButton;
+        be.cookies.studio.core.discord.DiscordPresenceService.get().page(
+                selectedButton == instancesButton ? be.cookies.studio.core.discord.DiscordPresenceState.Page.STUDIO
+                        : selectedButton == vanillaButton ? be.cookies.studio.core.discord.DiscordPresenceState.Page.PERSONAL
+                        : be.cookies.studio.core.discord.DiscordPresenceState.Page.LAUNCHER);
     }
 
 }

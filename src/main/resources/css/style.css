@@ -108,7 +108,7 @@
 .scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: ""; }
 /* Floating hero content: image remains visible beneath the themed fades.
    Shadows soften the text and actions without blurring interactive content. */
-.home-banner { -fx-background-image: url("../images/banners/mc.jpg"); -fx-background-size: cover; -fx-background-position: center; -fx-background-repeat: no-repeat; }
+.home-banner { -fx-background-image: url("../images/banners/default-background.png"); -fx-background-size: cover; -fx-background-position: center; -fx-background-repeat: no-repeat; }
 .instance-banner { -fx-background-color: -cc-card; }
 .banner-gradient { -fx-background-color: linear-gradient(from 0% 80% to 100% 10%, -cc-overlay 0%, -cc-overlay 18%, transparent 100%); }
 .banner-bottom-fade { -fx-background-color: linear-gradient(to bottom, transparent, -cc-background); }
@@ -293,7 +293,7 @@
     -fx-border-radius: 16;
 }
 .home-news .news-card:hover { -fx-border-color: -cc-selection; }
-.home-news .news-card-content { -fx-padding: 20; -fx-spacing: 14; }
+.home-news .news-card-content { -fx-padding: 20; -fx-spacing: 10; }
 .home-news .news-card-category {
     -fx-font-size: 12px;
     -fx-text-fill: -cc-text-muted;
@@ -316,3 +316,90 @@
 .root:opaque .titled-pane > .title { -fx-background-color: -cc-material-solid; }
 .root:opaque .text-field, .root:opaque .combo-box, .root:opaque .color-picker,
 .root:opaque .content-tools .button { -fx-background-color: -cc-panel; }
+
+/* Conserver le décor sous les couleurs choisies. */
+.root:personal .world-shade { -fx-background-color: linear-gradient(to right, -cc-background, transparent), linear-gradient(to top, -cc-overlay, transparent); }
+.root:personal .glass-tint { -fx-background-color: -cc-sidebar; }
+.root:personal .surface-card, .root:personal .news-card { -fx-background-color: -cc-card; -fx-border-color: -cc-border; }
+.root:personal .hero-toolbar, .root:personal .settings-page > .tab-pane { -fx-background-color: -cc-panel; }
+.root:personal .sidebar .nav-button { -fx-background-color: -cc-nav-inactive; }
+.root:personal .sidebar .nav-button:hover { -fx-background-color: -cc-nav-hover; }
+.root:personal .sidebar .nav-button.active { -fx-background-color: -cc-nav-active; }
+.root:personal .button { -fx-background-color: -cc-button; -fx-text-fill: -cc-button-text; }
+.root:personal .button:hover { -fx-background-color: -cc-button-hover; }
+.root:personal .home-play-button, .root:personal .instance-play-button, .root:personal .primary-button { -fx-background-color: -cc-play; -fx-text-fill: -cc-play-ink; }
+.root:personal .button:disabled { -fx-background-color: -cc-button-disabled; }
+.root:personal .text-field, .root:personal .combo-box, .root:personal .color-picker { -fx-background-color: -cc-content; -fx-border-color: -cc-border; }
+.root:personal .sidebar .nav-button { -fx-text-fill: -cc-text; }
+/* Bibliothèque et lecteur de contenus, palette fournie par ThemeService */
+.profile-picture {
+    -fx-background-image: url("../images/banners/default-background.png");
+    -fx-background-size: cover;
+    -fx-background-position: center center;
+    -fx-background-radius: 14;
+}
+.instance-tile { -fx-padding: 14; -fx-background-radius: 20; -fx-border-radius: 20; }
+.instance-tile:hover { -fx-border-color: -cc-accent-secondary; }
+.instance-hero {
+    -fx-background-color: linear-gradient(to right, -cc-card, -cc-material-solid);
+    -fx-padding: 22 26;
+}
+.instance-hero .page-title { -fx-font-size: 30px; }
+.instance-details { -fx-padding: 16 20; }
+.instance-details .content-tabs .button { -fx-padding: 9 10; -fx-font-size: 13px; }
+.instance-details .content-tabs .button:hover { -fx-background-color: -cc-nav-hover; }
+.instance-details .content-tabs .button:selected { -fx-background-color: -cc-nav-active; -fx-text-fill: -cc-button-text; }
+.content-list .list-cell { -fx-padding: 10 5; }
+.content-row .card-title { -fx-font-size: 15px; }
+.content-row .muted { -fx-font-size: 13px; }
+.menu-button, .context-menu, .choice-box {
+    -fx-background-color: -cc-panel;
+    -fx-background-radius: 12; -fx-border-radius: 12;
+    -fx-border-color: -cc-border; -fx-padding: 4;
+}
+.menu-button > .label, .menu-item .label { -fx-text-fill: -cc-text; }
+.menu-button .arrow { -fx-background-color: -cc-icon; }
+.menu-item { -fx-padding: 9 14; -fx-background-radius: 8; }
+.menu-item:focused, .menu-button:hover { -fx-background-color: -cc-nav-hover; }
+.pack-switch {
+    -fx-background-color: -cc-border; -fx-background-radius: 22;
+    -fx-border-radius: 22; -fx-border-color: -cc-accent-tertiary;
+    -fx-padding: 0; -fx-min-width: 44; -fx-max-width: 44; -fx-pref-width: 44;
+    -fx-min-height: 24; -fx-pref-height: 24; -fx-max-height: 24; -fx-cursor: hand;
+}
+.pack-switch:selected { -fx-background-color: -cc-accent; -fx-border-color: -cc-accent-secondary; }
+.pack-switch:focused { -fx-border-color: -cc-text; }
+.switch-thumb { -fx-fill: -cc-text; }
+.pack-switch:selected .switch-thumb { -fx-fill: -cc-button-text; }
+.dialog-pane, .dialog-pane:header .header-panel, .text-area .content { -fx-background-color: -cc-content; }
+.dialog-pane:header .header-panel .label, .dialog-pane > .content.label, .text-area { -fx-text-fill: -cc-text; }
+.tooltip { -fx-background-color: -cc-panel; -fx-text-fill: -cc-text; -fx-padding: 10; -fx-background-radius: 9; -fx-wrap-text: true; -fx-max-width: 500; }
+.scroll-bar .thumb { -fx-background-color: -cc-accent-secondary; -fx-background-radius: 10; }
+.button:pressed { -fx-scale-x: 0.98; -fx-scale-y: 0.98; }
+
+.library-empty {
+    -fx-background-color: -cc-material; -fx-border-color: -cc-border;
+    -fx-background-radius: 20; -fx-border-radius: 20; -fx-padding: 48 32;
+    -fx-font-size: 16px; -fx-alignment: center;
+}
+.instance-hero {
+    -fx-background-color: linear-gradient(to right, -cc-content 0%, -cc-material 53%, -cc-wash 100%);
+    -fx-border-color: transparent; -fx-background-radius: 0;
+}
+.root:personal .instance-hero {
+    -fx-background-color: linear-gradient(to right, -cc-content 0%, -cc-card 54%, transparent 100%);
+}
+.root:opaque .library-empty, .root:opaque .instance-hero { -fx-background-color: -cc-material-solid; }
+.instance-details .content-tabs .button:selected { -fx-text-fill: -cc-action-ink; }
+.menu-button > .arrow-button { -fx-padding: 0; }
+.menu-button > .arrow-button > .arrow { -fx-padding: 0; -fx-shape: ""; }
+.menu-button > .label { -fx-padding: 6 10; }
+.sidebar .nav-button:focused { -fx-border-color: transparent; }
+.sidebar .nav-button:focus-visible { -fx-border-color: -cc-selection; }
+.instance-tile .card-title { -fx-font-size: 19px; }
+
+.profile-default {
+    -fx-background-image: url("../images/logo/logo-core.png");
+    -fx-background-size: 58 58; -fx-background-repeat: no-repeat;
+    -fx-background-color: linear-gradient(to bottom right, -cc-nav-active, -cc-content);
+}
